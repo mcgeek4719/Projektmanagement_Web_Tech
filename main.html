@@ -40,5 +40,57 @@
 
     <body>
         <div id="mymap"></div>
+
+        <h2>Farhzeugfilter</h2>
+        <div id="vehicleTypes">
+            <label>
+                <input type="checkbox" value="ByFoot">
+                    Fußgänger
+            </label>
+
+            <label>
+                <input type="checkbox" value="Bike">
+                    Fahrrad
+            </label>
+
+            <label>
+                <input type="checkbox" value="PKW">
+                    Personenkraftwagen
+            </label>
+
+            <label>
+                <input type="checkbox" value="Krad">
+                    Kraftrad
+            </label>
+
+            <label>
+                <input type="checkbox" value="Gkfz">
+                    Güterkraftfahrzeug
+            </label>
+
+            <label>
+                <input type="checkbox" value="Else">
+                    Sonstiges
+            </label>
+
+            <div id="vehicleFilterDebug"></div>
+        </div>
+
+        
+
+        
+        <div id="timestampFilter">
+            <h2>Zeitraumfilter</h2>
+            Von
+            <input type="datetime-local" id="startDate">
+
+            bis
+            <input type="datetime-local" id="endDate">
+
+            <div id="timestampFilterDebug"></div>
+        </div>
+
+        
+        
     </body>
 </html>
