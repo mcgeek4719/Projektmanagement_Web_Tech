@@ -2,11 +2,43 @@
 <html>
     <head>
         <title>Unfallkarte</title>
-
+        <!-- Karte -->
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script src="mapHandler.js"></script>
         
+        <!-- Filter -->
         <script src="filterHandler.js" defer></script>
-    </head>
-    <body>
 
+        <!-- Script -->
+        <script type="text/javascript">
+            "use strict";
+            // Karte initialisieren
+            window.onload = function () {
+                map = initMap();
+            };
+        </script>
+
+        <!-- Style -->
+         <style>
+        #mymap {
+            height: 500px;
+            width: 700px;
+        }
+
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        li {
+            margin: 10px 0;
+        }
+    </style>
+    </head>
+
+
+    <body>
+        <div id="mymap"></div>
     </body>
 </html>
