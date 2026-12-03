@@ -59,7 +59,9 @@ class BackendTest(unittest.TestCase):
                 self.assertEqual(json.load(response)["results"][0]["data"]["ISTSONSTIGE"], "1")
             with urlopen(base + "/api/accidents?filter.ULAND=01&filter.XGCSWGS84=10%2C5") as response:
                 self.assertEqual(len(json.load(response)["results"]), 1)
-            for query in ("limit=0", "after=-1", "year=oops", "year=2022&year=2016", "unknown=1", "filter.UNKNOWN=1", "filter.ULAND=01&filter.ULAND=02"):
+            with urlopen(base + "/api/accidents?year=2022&year=2016&filter.ULAND.min=1&filter.ULAND.max=2") as response:
+                self.assertEqual(len(json.load(response)["results"]), 2)
+            for query in ("limit=0", "after=-1", "year=oops", "unknown=1", "filter.UNKNOWN=1", "filter.ULAND.min=2&filter.ULAND.max=1"):
                 with self.assertRaises(HTTPError) as error:
                     urlopen(base + "/api/accidents?" + query)
                 self.assertEqual(error.exception.code, 400)
@@ -101,6 +103,26 @@ class BackendTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             backend.import_data(self.database, self.data)
         self.assertEqual(len(backend.get_accidents(self.database, {})["results"]), 3)
+
+    def test_sets_ranges_and_validation(self):
+        def ids(query):
+            return [row["id"] for row in backend.get_accidents(self.database, query)["results"]]
+
+        self.assertEqual(ids({"year": ["2016", "2022"]}), [1, 2, 3])
+        self.assertEqual(ids({"year.min": ["2016"], "year.max": ["2016"]}), [1, 2])
+        self.assertEqual(ids({"filter.UJAHR": ["2022"]}), [3])
+        self.assertEqual(ids({"filter.ULAND": ["01", "02"]}), [1, 2])
+        self.assertEqual(ids({"filter.ULAND": ["1", "02"]}), [2])
+        self.assertEqual(ids({"filter.XGCSWGS84.min": ["10,5"], "filter.XGCSWGS84.max": ["11.5"]}), [1, 2])
+        self.assertEqual(ids({"filter.XGCSWGS84.min": ["11"]}), [2])
+        self.assertEqual(ids({"year.max": ["2022"], "filter.ULAND": ["02"], "limit": ["1"]}), [2])
+        for query in ({"year": ["2022"], "year.min": ["2016"]},
+                      {"filter.ULAND": ["01"], "filter.ULAND.max": ["2"]},
+                      {"filter.ULAND.min": ["nan"]}, {"year.max": ["10000"]},
+                      {"filter.ULAND.min": ["1", "2"]}, {"year": [""]},
+                      {"filter.UNKNOWN.min": ["1"]}):
+            with self.subTest(query=query), self.assertRaises(ValueError):
+                backend.get_accidents(self.database, query)
 
 
 if __name__ == "__main__":
