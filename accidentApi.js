@@ -1,5 +1,15 @@
-// Read accident records asynchronously without exposing the database to the browser.
-// Example (inside an async function): const page = await getAccidents({limit: 10, year: {min: 2020, max: 2022}, filters: {ULAND: ['01', '02'], UJAHR: {min: 2020, max: 2022}, ISTRAD: '1'}});
+/**
+ * Fetches a page of accident records from the accident API.
+ *
+ * @param {object} [options={}] Options for pagination and filtering.
+ * @param {number} [options.limit=100] Maximum number of records to return.
+ * @param {number} [options.after=0] Record offset used for pagination.
+ * @param {string|number|object} [options.year] Accident year or year range.
+ * @param {object} [options.filters={}] Column filters, including value lists and ranges.
+ * @returns {Promise<object[]>} A promise that resolves to the accident records.
+ * @throws {TypeError} If a pagination or filter value is invalid.
+ * @throws {Error} If the API request fails.
+ */
 async function getAccidents({limit = 100, after = 0, year, filters = {}} = {}) {
     const params = new URLSearchParams({limit, after});
     function appendFilter(key, value) {
