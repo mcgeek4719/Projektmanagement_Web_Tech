@@ -9,8 +9,13 @@ const outputPort = document.getElementById("vehicleFilterDebug");
 
 fillInputElements(vehicleTypeCheckboxes, outputPort);
 
+// Einrichten des Lichtverhältnisfilters
+const lightConditionCheckboxes = document.querySelectorAll("#lightFilter input");
 
+// Einrichten des Unfallartfilters
+const accidentTypeCheckboxes = document.querySelectorAll("#accidentTypeFilter input");
 
+// Funktion zum Füllen der Input-Elemente und Aktualisieren der Filterliste
 function fillInputElements(inputElements, outputElement){
     // Für jedes Inputelement
     inputElements.forEach(item => {
