@@ -43,35 +43,35 @@
     <body>
         <div id="mymap"></div>
 
-        <h2>Farhzeugfilter</h2>
+        <h2>Farhzeugarten</h2>
         <div id="vehicleTypes">
             <label>
                 <input type="checkbox" value="ByFoot">
                     Fußgänger
             </label>
-
+            <br>
             <label>
                 <input type="checkbox" value="Bike">
                     Fahrrad
             </label>
-
+            <br>
             <label>
                 <input type="checkbox" value="PKW">
                     Personenkraftwagen
             </label>
-
+            <br>
             <label>
                 <input type="checkbox" value="Krad">
                     Kraftrad
             </label>
-
+            <br>
             <label>
                 <input type="checkbox" value="Gkfz">
                     Güterkraftfahrzeug
             </label>
-
+            <br>
             <label>
-                <input type="checkbox" value="Else">
+                <input type="checkbox" value="vehicleOther">
                     Sonstiges
             </label>
         </div>
@@ -83,11 +83,14 @@
             <h2>Zeitraumfilter</h2>
             Von
             <input type="datetime-local" id="startDate">
-
+            <br>
             bis
             <input type="datetime-local" id="endDate">
-
-            <div id="timestampFilterDebug"></div>
+            <br>
+            <label>
+                <input type="button" id="currentTime">
+                Aktueller Zeitraum
+            </label>
         </div>
 
         <div id="lightFilter">
@@ -95,47 +98,129 @@
             <label>
                 <input type="checkbox" value="Daylight">
                     Tageslicht
-                </label>
+            </label>
+            <br>
             <label>
                 <input type="checkbox" value="Twilight">
                     Dämmerung
-                </label>
+            </label>
+            <br>
             <label>
                 <input type="checkbox" value="Darkness">
                     Dunkelheit
-                </label>
+            </label>
         </div>
+
+        <div id="accidentSeverityFilter">
+            <h2>Unfallkategorie</h2>
+            <label>
+                <input type="checkbox" value="Deadly">
+                    Unfall mit Getöteten
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="SeriousInjuries">
+                    Unfall mit Schwerverletzten
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="LightInjuries">
+                    Unfall mit Leichtverletzten
+            </label>
+        </div>
+
+        <div id="accidentKindFilter">
+            <h2>Unfallarten</h2>
+            <label>
+                <input type="checkbox" value="crashIdle">
+                    Zusammenstoß mit anfahrendem/anhaltendem/ruhendem Fahrzeug
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindActive">
+                    Zusammenstoß mit vorausfahrendem / wartendem Fahrzeug 
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindSameDirection">
+                    Zusammenstoß mit seitlich in gleicher Richtung fahrendem Fahrzeug
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindOppositeDirection">
+                    Zusammenstoß mit entgegenkommendem Fahrzeug
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindCrossing">
+                    Zusammenstoß mit einbiegendem / kreuzendem Fahrzeug 
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindPedestrian">
+                    Zusammenstoß zwischen Fahrzeug und Fußgänger
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindHurdle">
+                    Aufprall auf Fahrbahnhindernis
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindDeviateRight">
+                    Abkommen von Fahrbahn nach rechts
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindDeviateLeft">
+                    Abkommen von Fahrbahn nach links
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" value="crashKindOther">
+                    Unfall anderer Art
+            </label>
+            
+        </div>
+
         <div id="accidentTypeFilter">
             <h2>Unfalltypen</h2>
             <label>
                 <input type="checkbox" value="drivingCrash">
                     Fahrunfall
-                </label>
+            </label>
+            <br>
             <label>
                 <input type="checkbox" value="turnCrash">
                     Abbbiegeunfall 
-                </label>
+            </label>
+            <br>
             <label>
                 <input type="checkbox" value="crossingCrash">
                     Kreuzungsunfall
-                </label>
+            </label>
+            <br>
             <label>
                 <input type="checkbox" value="crossingAccident">
                     Überschreiten-Unfall
-                </label>
+            </label>
+            <br>
             <label>
                 <input type="checkbox" value="standingCrash">
                     Unfall durch ruhenden Verkehr
-                </label>
+            </label>
+            <br>
             <label>
                 <input type="checkbox" value="longitudinalCrash">
                     Unfall durch Längsverkehr
-                </label>
+            </label>
+            <br>
             <label>
                 <input type="checkbox" value="otherCrash">
                     Sonstige Unfälle
-                </label>
+            </label>
         </div>
+
         <div id="buttonDisplay">
             <br>
             <label>
