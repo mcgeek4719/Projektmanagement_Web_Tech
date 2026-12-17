@@ -5,6 +5,8 @@ const filterResetButton = document.getElementById("filterResetButton");
 const federalStateCheckboxes = document.querySelectorAll("#federalStates input");
 let checkedFederalStates = [];
 
+
+// TODO: Vehicle Types must be handled seperately
 // Einrichten des Fahrzeugtypenfilters
 const vehicleTypeCheckboxes = document.querySelectorAll("#vehicleTypes input");
 let checkedVehicleTypes = [];
@@ -80,8 +82,8 @@ function formatDateTime(timestamp) {
         String(date.getMinutes()).padStart(2, "0");
 }
 
-function debugFilters(){
-    filterPackage = [...new Set([
+function getFilterPackage(){
+    let filterPackage = [
         ...checkedFederalStates,
         ...checkedVehicleTypes,
         ...selectedTimeStamps,
@@ -90,9 +92,11 @@ function debugFilters(){
         ...checkedAccidentKinds,
         ...checkedAccidentTypes,
         ...checkedRoadConditions
-    ])];
+    ];
 
    document.getElementById("filterDebug").textContent = filterPackage.join(", ");
+
+   return filterPackage;
 }
 
 
@@ -123,7 +127,7 @@ filterResetButton.addEventListener("click", () => {
     checkedRoadConditions.length = 0;
 
     // Update debug output
-    debugFilters();
+    getFilterPackage();
 });
 
 
@@ -148,4 +152,4 @@ fillCheckboxElements(accidentKindCheckboxes, checkedAccidentKinds);
 fillCheckboxElements(accidentTypeCheckboxes, checkedAccidentTypes);
 fillCheckboxElements(roadConditionCheckboxes, checkedRoadConditions);
 
-filterButton.addEventListener("click", debugFilters);
+filterButton.addEventListener("click", getFilterPackage);
