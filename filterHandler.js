@@ -5,11 +5,15 @@ const filterResetButton = document.getElementById("filterResetButton");
 const federalStateCheckboxes = document.querySelectorAll("#federalStates input");
 let checkedFederalStates = [];
 
-
-// TODO: Vehicle Types must be handled seperately
 // Einrichten des Fahrzeugtypenfilters
 const vehicleTypeCheckboxes = document.querySelectorAll("#vehicleTypes input");
-let checkedVehicleTypes = [];
+let checkedVehicleTypes = new Map();
+checkedVehicleTypes.set("ByFoot", false);
+checkedVehicleTypes.set("Bike", false);
+checkedVehicleTypes.set("PKW", false);
+checkedVehicleTypes.set("Krad", false);
+checkedVehicleTypes.set("Gkfz", false);
+checkedVehicleTypes.set("vehicleOther", false);
 
 // Einrichten des Zeitraumfilters
 const timeStamps = document.querySelectorAll("#timestampFilter input");
@@ -72,6 +76,23 @@ function fillTimestampElements(inputElements, selectArray) {
     });
 }
 
+function fillVehicleTypeElements(inputElements, selectMap) {
+    inputElements.forEach(item => {
+        item.addEventListener("change", function() {
+
+            selectMap.forEach((value, key) => {
+                selectMap.set(key, false);
+            })
+
+            inputElements.forEach(item => {
+                if (item.checked) {
+                    selectMap.set(item.value, true);
+                }
+            })
+        })
+    })
+}
+
 function formatDateTime(timestamp) {
     const date = new Date(timestamp);
 
@@ -82,7 +103,8 @@ function formatDateTime(timestamp) {
         String(date.getMinutes()).padStart(2, "0");
 }
 
-function getFilterPackage(){
+// Debug Function
+function getFilterResult(){
     let filterPackage = [
         ...checkedFederalStates,
         ...checkedVehicleTypes,
@@ -94,7 +116,9 @@ function getFilterPackage(){
         ...checkedRoadConditions
     ];
 
+    // Debug
    document.getElementById("filterDebug").textContent = filterPackage.join(", ");
+   getFilterPackage();
 
    return filterPackage;
 }
@@ -118,7 +142,11 @@ filterResetButton.addEventListener("click", () => {
 
     // Empty all filter arrays
     checkedFederalStates.length = 0;
-    checkedVehicleTypes.length = 0;
+
+    checkedVehicleTypes.forEach((value, key) => {
+    checkedVehicleTypes.set(key, false);
+    });
+
     selectedTimeStamps.length = 0;
     checkedLightConditions.length = 0;
     checkedAccidentSeverities.length = 0;
@@ -127,12 +155,12 @@ filterResetButton.addEventListener("click", () => {
     checkedRoadConditions.length = 0;
 
     // Update debug output
-    getFilterPackage();
+    getFilterResult();
 });
 
 
 fillCheckboxElements(federalStateCheckboxes, checkedFederalStates);
-fillCheckboxElements(vehicleTypeCheckboxes, checkedVehicleTypes);
+fillVehicleTypeElements(vehicleTypeCheckboxes, checkedVehicleTypes);
 fillTimestampElements(timeStamps, selectedTimeStamps);
 currentTimeButton.addEventListener("click", () => {
     const now = Date.now();
@@ -152,4 +180,4 @@ fillCheckboxElements(accidentKindCheckboxes, checkedAccidentKinds);
 fillCheckboxElements(accidentTypeCheckboxes, checkedAccidentTypes);
 fillCheckboxElements(roadConditionCheckboxes, checkedRoadConditions);
 
-filterButton.addEventListener("click", getFilterPackage);
+filterButton.addEventListener("click", getFilterResult);

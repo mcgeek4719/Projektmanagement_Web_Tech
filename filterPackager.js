@@ -18,9 +18,9 @@ federalStatesMap.set("Sachsen",14);
 federalStatesMap.set("Sachsen-Anhalt",15);
 federalStatesMap.set("Thüringen",16);
 
-// TODO: Vehicle Types must be handled seperately
 const vehicleTypeMap = new Map();
-
+vehicleTypeMap.set(true, 1);
+vehicleTypeMap.set(false, 0);
 
 const lightConditionMap = new Map();
 lightConditionMap.set("Daylight",0);
@@ -42,7 +42,7 @@ accidentKindMap.set("crashKindPedestrian",6);
 accidentKindMap.set("crashKindHurdle",7);
 accidentKindMap.set("crashKindDeviateRight",8);
 accidentKindMap.set("crashKindDeviateLeft",9);
-accidentKindMap.set("crashKindOther",10);
+accidentKindMap.set("crashKindOther",0);
 
 const accidentTypeMap = new Map();
 accidentTypeMap.set("drivingCrash",1);
@@ -57,3 +57,90 @@ const roadConditionMap = new Map();
 roadConditionMap.set("dry",0);
 roadConditionMap.set("wet",1);
 roadConditionMap.set("slippery",2);
+
+const federalStateQuery =[];
+const vehicleTypeQuery = new Map();
+const lightConditionQuery = [];
+const accidentSeverityQuery = [];
+const accidentKindQuery = [];
+const accidentTypeQuery = [];
+const roadConditionQuery = [];
+
+
+
+function convertToQueryNumbers(source, converter, target){
+
+    target.length = 0;
+
+    source.forEach(selectedItem => {
+        target.push(converter.get(selectedItem));
+    })
+}
+
+function convertVehicleTypeToQueryNumbers(source, converter, target){
+    
+    target.clear();
+
+    source.forEach((value, key) => {
+        if (value){
+            target.set(key, converter.get(value));
+        }
+    });
+}
+
+function getFilterPackage(){
+
+    convertToQueryNumbers(
+        checkedFederalStates,
+        federalStatesMap,
+        federalStateQuery
+    );
+
+    convertVehicleTypeToQueryNumbers(
+        checkedVehicleTypes,
+        vehicleTypeMap,
+        vehicleTypeQuery
+    );
+
+    convertToQueryNumbers(
+        checkedLightConditions,
+        lightConditionMap,
+        lightConditionQuery
+    );
+
+    convertToQueryNumbers(
+        checkedAccidentSeverities,
+        accidentSeverityMap,
+        accidentSeverityQuery
+    );
+
+    convertToQueryNumbers(
+        checkedAccidentKinds,
+        accidentKindMap,
+        accidentKindQuery
+    );
+
+    convertToQueryNumbers(
+        checkedAccidentTypes,
+        accidentTypeMap,
+        accidentTypeQuery
+    );
+
+    convertToQueryNumbers(
+        checkedRoadConditions,
+        roadConditionMap,
+        roadConditionQuery
+    );
+
+    // Debug
+    document.getElementById("filterPackageDebug").textContent =
+        JSON.stringify({
+            federalStates: federalStateQuery,
+            vehicleTypes: Object.fromEntries(vehicleTypeQuery),
+            lightConditions: lightConditionQuery,
+            accidentSeverities: accidentSeverityQuery,
+            accidentKinds: accidentKindQuery,
+            accidentTypes: accidentTypeQuery,
+            roadConditions: roadConditionQuery
+        }, null, 2);
+}
