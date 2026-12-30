@@ -5,8 +5,14 @@ let map = null;
 let markerLayer = null;
 let requestID = null;
 let debounceTimeout = null;
+const loadedAccidents = new Map(); 
+let loadedArea = null; 
+let focusedAccident = null; 
+let keepTable = false; 
 
-const MAX_MARKERS = 300; // maximale Anzahl an Markern, die angezeigt werden sollen
+const PAGE_SIZE = 1000; 
+const MAX_MARKERS = 4000; // maximale Anzahl geladener Unfälle, inklusive Rand
+const PRELOAD_MARGIN = 0.5;
 
 const SEVERITY = {
 "1": {label: "Unfall mit Getöteten", color: "#7b0000"},
@@ -99,7 +105,8 @@ const TECHNICAL_FIELDS = [
 function initMap() {
     map = L.map('mymap', {
         center: [49.98, 8.3],
-        zoom: 11
+        zoom: 11,
+        preferCanvas: true
     });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,
@@ -110,54 +117,88 @@ function initMap() {
     // Layer für Marker erstellen und zur Karte hinzufügen
     markerLayer = L.layerGroup().addTo(map);
     addLegend();
+    createAccidentTable();
     map.on('moveend', () => {
         clearTimeout(debounceTimeout);
-        debounceTimeout = setTimeout(loadAccidents, 300);
+        debounceTimeout = setTimeout(updateView, 300);
     });
-    loadAccidents(); // initiale Ladung der Unfälle
+    updateView(); // initiale Ladung der Unfälle
     return map;
+}
+// Passt Tabelle und Status an den Ausschnitt an und lädt nur nach, wenn Daten fehlen
+function updateView() {
+    // Nach einem Klick in der Tabelle bleibt die Liste stehen, bis die Karte bewegt wird
+    if (keepTable && isShowingFocusedAccident()) return;
+    keepTable = false;
+
+    requestID++; // bricht eine noch laufende Ladung ab
+    if (map.getZoom() < 11) {
+        clearAllMarkers();
+        setStatus("Bitte näher heranzoomen, um Unfälle zu sehen.");
+        return;
+    }
+    showVisibleAccidents(); // bereits geladene Unfälle sofort anzeigen
+    if (!isViewLoaded()) loadAccidents();
+}
+
+// Prüft, ob der Ausschnitt durch die geladenen Daten abgedeckt ist
+function isViewLoaded() {
+    if (!loadedArea || !loadedArea.bounds.contains(map.getBounds())) return false;
+    // Wurde das Limit erreicht, liefert Heranzoomen weitere Unfälle
+    return loadedArea.complete || map.getZoom() <= loadedArea.zoom;
 }
 
 // Lädt die Unfälle im sichtbaren Kartenausschnitt seitenweise per AJAX
 async function loadAccidents() {
     const current = ++requestID;
-    clearAllMarkers();
-
-    if (map.getZoom() < 11) {
-        setStatus("Bitte näher heranzoomen, um Unfälle zu sehen.");
-        return;
-    }
-
-    const bounds = map.getBounds();
+    const zoom = map.getZoom();
+    const bounds = map.getBounds().pad(PRELOAD_MARGIN);
     const filters = {
         XGCSWGS84: {min: bounds.getWest(), max: bounds.getEast()},
         YGCSWGS84: {min: bounds.getSouth(), max: bounds.getNorth()}
     };
 
+    const ids = new Set();
     let after = 0;
-    let count = 0;
     setStatus("Lade Unfälle …");
     try {
         do {
-            const page = await getAccidents({limit: 1000, after, filters});
+            const page = await getAccidents({limit: PAGE_SIZE, after, filters});
             if (current !== requestID) return; // Karte wurde inzwischen bewegt
-            page.results.forEach(addMarker);
-            count += page.results.length;
+            page.results.forEach(record => {
+                ids.add(record.id);
+                if (!loadedAccidents.has(record.id)) addMarker(record);
+            });
             after = page.next_after;
-        } while (after !== null && count < MAX_MARKERS);
+        } while (after !== null && ids.size < MAX_MARKERS);
 
-        setStatus(after !== null
-            ? `Nur die ersten ${count} Unfälle angezeigt. Bitte näher heranzoomen.`
-            : `${count} Unfälle im Ausschnitt`);
+        removeAccidentsExcept(ids);
+        loadedArea = {bounds, zoom, complete: after === null};
+        showVisibleAccidents();
     } catch (error) {
         if (current === requestID) setStatus("Fehler beim Laden: " + error.message);
     }
 }
 
+function showVisibleAccidents() {
+    const bounds = map.getBounds();
+    const visible = [...loadedAccidents.entries()]
+        .filter(([, accident]) => bounds.contains(accident.marker.getLatLng()))
+        .sort(([a], [b]) => a - b);
+    document.querySelector("#accidentTable tbody")
+        .replaceChildren(...visible.map(([id, accident]) => accident.row ??= createTableRow(id, accident.data)));
+    showLoadedStatus(visible.length);
+}
+
+function showLoadedStatus(count) {
+    setStatus(loadedArea && !loadedArea.complete
+        ? `Nur ${count} Unfälle im Ausschnitt angezeigt, es gibt weitere. Bitte näher heranzoomen.`
+        : `${count} Unfälle im Ausschnitt`);
+}
+
 // Fügt einen farbigen Marker für einen Datensatz ein
 function addMarker(record) {
     const data = record.data;
-    // Koordinaten haben in der CSV ein Dezimalkomma
     const lat = parseFloat(String(data.YGCSWGS84).replace(",", "."));
     const lng = parseFloat(String(data.XGCSWGS84).replace(",", "."));
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
@@ -170,14 +211,15 @@ function addMarker(record) {
         fillColor: severity.color,
         fillOpacity: 0.85
     })
-        .bindPopup(`<strong>${severity.label}</strong><br>` +
-            `Jahr: ${Number(data.UJAHR)}, Monat: ${Number(data.UMONAT)}, Stunde: ${Number(data.USTUNDE)}`)
-        .addTo(markerLayer);
-        marker.on("click", () => {
-            L.popup({maxWidth: 340, minWidth: 280, maxHeight: 320, className: "accident-popup"})
-                .setLatLng([lat, lng])
-                .setContent(createPopupContent(record))
-                .openOn(map);
+    .bindPopup(`<strong>${severity.label}</strong><br>` +
+    `Jahr: ${Number(data.UJAHR)}, Monat: ${Number(data.UMONAT)}, Stunde: ${Number(data.USTUNDE)}`)
+    .addTo(markerLayer);
+    loadedAccidents.set(record.id, {data, marker, row: null});
+    marker.on("click", () => {
+        L.popup({maxWidth: 340, minWidth: 280, maxHeight: 320, className: "accident-popup"})
+            .setLatLng([lat, lng])
+            .setContent(createPopupContent(record))
+            .openOn(map);
     });
 }
 
@@ -250,6 +292,75 @@ function createPopupContent(record) {
     return root;
 }
 
+// Erstellt die leere Tabelle mit Kopfzeilen: oben die Gruppen, darunter die Spalten
+function createAccidentTable() {
+    const table = document.createElement("table");
+    const head = table.createTHead();
+    const groupRow = head.insertRow();
+    const columnRow = head.insertRow();
+
+    function addHeader(row, text, scope, span = 1) {
+        const th = document.createElement("th");
+        th.scope = scope;
+        th.colSpan = span;
+        th.textContent = text;
+        row.append(th);
+    }
+    TABLE_SECTIONS.forEach(([heading, fields]) => {
+        addHeader(groupRow, heading, "colgroup", fields.length);
+        fields.forEach(([, label]) => addHeader(columnRow, label, "col"));
+    });
+
+    table.createTBody();
+    document.getElementById("accidentTable").replaceChildren(table);
+}
+
+// Erstellt die Tabellenzeile zu einem Unfall
+function createTableRow(id, data) {
+    const row = document.createElement("tr");
+    TABLE_SECTIONS.forEach(([, fields]) => fields.forEach(field => {
+        row.insertCell().textContent = formatField(data, field);
+    }));
+    row.addEventListener("click", () => focusAccident(id));
+    return row;
+}
+
+// Zentriert die Karte auf den Unfall, zoomt heran und hebt Marker und Zeile hervor
+function focusAccident(id) {
+    clearFocus();
+    const {marker, row} = loadedAccidents.get(id);
+    const {radius, color, weight} = marker.options;
+    const zoom = Math.max(map.getZoom(), FOCUS_ZOOM); 
+    focusedAccident = {id, style: {radius, color, weight}, zoom};
+    marker.setStyle({radius: 11, color: "#1c7ed6", weight: 4}).bringToFront();
+    row.classList.add("selected");
+
+    requestID++; // eine laufende Ladung würde die Liste austauschen
+    showLoadedStatus(row.parentElement.rows.length);
+    map.closePopup();
+    map.getContainer().scrollIntoView({behavior: "smooth", block: "nearest"});
+    map.flyTo(marker.getLatLng(), zoom, {duration: 1});
+    clearTimeout(debounceTimeout);
+    keepTable = true;
+}
+
+// Nimmt die Hervorhebung von Marker und Zeile zurück
+function clearFocus() {
+    if (!focusedAccident) return;
+    const {marker, row} = loadedAccidents.get(focusedAccident.id);
+    marker.setStyle(focusedAccident.style);
+    row.classList.remove("selected");
+    focusedAccident = null;
+}
+
+// Prüft, ob die Karte gerade genau auf den ausgewählten Unfall zentriert ist
+function isShowingFocusedAccident() {
+    if (!focusedAccident || map.getZoom() !== focusedAccident.zoom) return false;
+    const {marker} = loadedAccidents.get(focusedAccident.id);
+    const position = map.latLngToContainerPoint(marker.getLatLng());
+    return position.distanceTo(map.getSize().divideBy(2)) < 3;
+}
+
 function addLegend() {
     const legend = L.control({position: "bottomright"});
     legend.onAdd = () => {
@@ -266,7 +377,18 @@ function setStatus(text) {
     document.getElementById("mapStatus").textContent = text;
 }
 
+function removeAccidentsExcept(ids) {
+    if (focusedAccident && !ids.has(focusedAccident.id)) clearFocus();
+    loadedAccidents.forEach(({marker}, id) => {
+        if (ids.has(id)) return;
+        markerLayer.removeLayer(marker);
+        loadedAccidents.delete(id);
+    });
+}
+
 // Funktion zum Entfernen aller Marker
 function clearAllMarkers() {
-    markerLayer.clearLayers(); // alle Marker aus dem Layer entfernen
+    removeAccidentsExcept(new Set());
+    loadedArea = null;
+    document.querySelector("#accidentTable tbody").replaceChildren();
 }

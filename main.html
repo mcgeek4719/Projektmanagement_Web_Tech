@@ -24,9 +24,14 @@
 
         <!-- Style -->
          <style>
+            html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
         #mymap {
-            height: 500px;
-            width: 700px;
+            height: 50%;
+            width: 60%;
         }
 
         ul {
@@ -88,6 +93,47 @@
             color: #555;
             font-weight: normal;
         }
+        #accidentTable {
+            max-height: 400px;
+            overflow: auto;
+            border: 1px solid #ccc;
+        }
+
+        #accidentTable table {
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        #accidentTable thead {
+            position: sticky;
+            top: 0;
+        }
+
+        #accidentTable th,
+        #accidentTable td {
+            padding: 5px 10px;
+            border-right: 1px solid #e5e5e5;
+            border-bottom: 1px solid #e5e5e5;
+            text-align: left;
+        }
+
+        #accidentTable th {
+            background: #f1f3f5;
+        }
+
+        #accidentTable tbody tr {
+            cursor: pointer;
+        }
+
+        #accidentTable tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        #accidentTable tbody tr.selected {
+            background: #d0ebff;
+        }
     </style>
     </head>
 
@@ -95,6 +141,9 @@
     <body>
         <div id="mymap"></div>
         <div id="mapStatus"></div>
+
+        <h2>Unfälle im Kartenausschnitt</h2>
+        <div id="accidentTable" tabindex="0" role="region" aria-label="Unfälle im Kartenausschnitt"></div>
 
         <div id="statistics"></div>
 
