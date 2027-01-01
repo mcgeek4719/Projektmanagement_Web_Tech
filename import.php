@@ -35,6 +35,46 @@ function numericFilterValue(string $value): ?string
     return is_finite($number) ? $normalized : null;
 }
 
+function systemMemoryBytes(): int
+{
+    if (PHP_OS_FAMILY === 'Windows') {
+        if (!function_exists('shell_exec')) {
+            throw new RuntimeException('Cannot detect system RAM: shell_exec is disabled.');
+        }
+        $output = shell_exec('powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance -ClassName Win32_ComputerSystem).TotalPhysicalMemory"');
+        if ($output === null || !preg_match('/^\s*(\d+)\s*$/', $output, $matches)) {
+            throw new RuntimeException('Could not detect system RAM with Windows PowerShell.');
+        }
+        return (int) $matches[1];
+    }
+
+    if (is_readable('/proc/meminfo')) {
+        $contents = file_get_contents('/proc/meminfo');
+        if ($contents !== false && preg_match('/^MemTotal:\s+(\d+)\s+kB$/m', $contents, $matches)) {
+            return (int) $matches[1] * 1024;
+        }
+    }
+
+    throw new RuntimeException('Automatic InnoDB sizing is unsupported on this operating system.');
+}
+
+function tuneInnoDbBufferPool(PDO $db): void
+{
+    $mebibyte = 1024 * 1024;
+    $minimum = 64 * $mebibyte;
+    $maximum = 4 * $mebibyte * 1024;
+    $recommended = intdiv(systemMemoryBytes(), 5);
+    $target = intdiv(min($maximum, max($minimum, $recommended)), $mebibyte) * $mebibyte;
+
+    $db->exec('SET GLOBAL innodb_buffer_pool_size = ' . $target);
+    $actual = (int) $db->query('SELECT @@GLOBAL.innodb_buffer_pool_size')->fetchColumn();
+    if ($actual < $target) {
+        throw new RuntimeException('MariaDB could not apply the recommended InnoDB buffer pool size.');
+    }
+    fwrite(STDOUT, 'InnoDB buffer pool: ' . number_format($actual / $mebibyte) . ' MiB' . PHP_EOL);
+    fflush(STDOUT);
+}
+
 function csvDataRowCount(string $file): int
 {
     $handle = fopen($file, 'rb');
@@ -67,16 +107,46 @@ function insertFilterValues(PDO $db, array &$batch): void
     if (!$batch) {
         return;
     }
-    foreach (array_chunk($batch, 8000) as $chunk) {
+    $chunks = array_chunk($batch, 2000);
+    foreach ($chunks as $index => $chunk) {
         $placeholders = implode(',', array_fill(0, count($chunk), '(?, ?, ?, ?)'));
         $values = [];
         foreach ($chunk as [$accidentId, $name, $text, $numeric]) {
             array_push($values, $accidentId, $name, $text, $numeric);
         }
+        fwrite(STDOUT, "\rWriting filter-index batch " . ($index + 1) . '/' . count($chunks)
+            . ' (' . number_format(count($chunk)) . ' values)...');
+        fflush(STDOUT);
         $db->prepare('INSERT INTO accident_filter_values (accident_id, name, value_text, numeric_value) VALUES ' . $placeholders)
             ->execute($values);
     }
     $batch = [];
+    fwrite(STDOUT, "\r" . str_repeat(' ', 60) . "\r");
+    fflush(STDOUT);
+}
+
+function updateFilterIndexes(PDO $db, bool $enabled): void
+{
+    $keys = array_fill_keys(
+        array_column($db->query('SHOW INDEX FROM accident_filter_values')->fetchAll(), 'Key_name'),
+        true
+    );
+    $changes = [];
+
+    foreach ([
+        'accident_filter_text' => 'KEY accident_filter_text (name, value_text, accident_id)',
+        'accident_filter_number' => 'KEY accident_filter_number (name, numeric_value, accident_id)',
+    ] as $name => $definition) {
+        if ($enabled && !isset($keys[$name])) {
+            $changes[] = 'ADD ' . $definition;
+        } elseif (!$enabled && isset($keys[$name])) {
+            $changes[] = 'DROP INDEX ' . $name;
+        }
+    }
+
+    if ($changes) {
+        $db->exec('ALTER TABLE accident_filter_values ' . implode(', ', $changes));
+    }
 }
 
 function insertAccidents(PDO $db, array &$batch): int
@@ -104,11 +174,14 @@ function importCsvFiles(PDO $db): void
         throw new RuntimeException('No CSV files found in raw_data.');
     }
 
-    $db->beginTransaction();
+    tuneInnoDbBufferPool($db);
+    $db->exec('SET SESSION lock_wait_timeout = 300');
+    $db->exec('SET SESSION innodb_lock_wait_timeout = 300');
+    updateFilterIndexes($db, false);
     try {
-        $db->exec('SET SESSION lock_wait_timeout = 300');
-        $db->exec('SET SESSION innodb_lock_wait_timeout = 300');
         $db->exec('SET foreign_key_checks = 0');
+        $db->beginTransaction();
+        try {
         fwrite(STDOUT, 'Clearing existing data...' . PHP_EOL);
         fflush(STDOUT);
         $db->exec('DELETE FROM accident_filter_values');
@@ -213,13 +286,18 @@ function importCsvFiles(PDO $db): void
                 fflush(STDOUT);
         }
         $db->commit();
-        $db->exec('SET foreign_key_checks = 1');
-    } catch (Throwable $error) {
-        if ($db->inTransaction()) {
-            $db->rollBack();
+        } catch (Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        } finally {
+            $db->exec('SET foreign_key_checks = 1');
         }
-        $db->exec('SET foreign_key_checks = 1');
-        throw $error;
+    } finally {
+        fwrite(STDOUT, 'Building filter lookup indexes...' . PHP_EOL);
+        fflush(STDOUT);
+        updateFilterIndexes($db, true);
     }
 }
 

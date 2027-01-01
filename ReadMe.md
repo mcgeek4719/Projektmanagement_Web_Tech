@@ -16,6 +16,8 @@ C:\xampp\php\php.exe import.php
 
 The PHP API uses PDO MySQL and defaults to XAMPP's `root` account with no password. Change the defaults in `config.php`, or set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` environment variables for a different MySQL/MariaDB account. Re-run the import command whenever source CSV files change. The importer replaces the records in one transaction and can only be run from the command line.
 
+Before importing, the CLI importer detects physical RAM (Windows PowerShell or `/proc/meminfo`) and sets MariaDB's global InnoDB buffer pool to 20% of RAM, between 64 MiB and 4 GiB. This setting is automatic, applies until the database server restarts, and requires a database account allowed to change global system variables.
+
 ### Database and API
 
 The API endpoint is `api/accidents.php`. It returns `{ "results": [{ "id": 1, "source": "...", "data": { ... } }], "next_after": 1 }`. All CSV columns are available under uppercase names, with absent columns set to `null`. Values remain strings, preserving leading zeroes and comma-decimal coordinates. Equivalent names are normalized: `OBJECTID_1` to `OBJECTID`, `UIDENTSTLA` to `UIDENTSTLAE`, `LICHT` to `ULICHTVERH`, `ISTSONSTIG` to `ISTSONSTIGE`, and `ISTSTRASSE`, `STRZUSTAND`, and `ISTSTRASSENZUSTAND` to `USTRZUSTAND`. `FID` remains separate. Reimport existing databases after updating the backend. The source data contains year, month, weekday and hour, but not a day of the month, so it cannot support exact date filtering.
