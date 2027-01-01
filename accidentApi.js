@@ -38,7 +38,7 @@ async function getAccidents({limit = 100, after = 0, year, filters = {}} = {}) {
         throw new TypeError("filters must be an object");
     }
     for (const [column, value] of Object.entries(filters)) appendFilter(`filter.${column}`, value);
-    const response = await fetch(`/api/accidents?${params}`);
+    const response = await fetch(`api/accidents.php?${params}`);
     if (!response.ok) {
         const body = await response.json();
         throw new Error(body.error || `Request failed: ${response.status}`);
