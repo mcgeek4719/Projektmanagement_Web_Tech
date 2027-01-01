@@ -25,6 +25,31 @@ function canonicalColumn(string $name): string
     return COLUMN_ALIASES[$name] ?? $name;
 }
 
+function numericFilterValue(string $value): ?string
+{
+    $normalized = str_replace(',', '.', $value);
+    if (!preg_match('/^[+-]?[0-9]+(?:[.][0-9]+)?$/', $normalized)) {
+        return null;
+    }
+    $number = (float) $normalized;
+    return is_finite($number) ? $normalized : null;
+}
+
+function insertFilterValues(PDO $db, array &$batch): void
+{
+    if (!$batch) {
+        return;
+    }
+    $placeholders = implode(',', array_fill(0, count($batch), '(?, ?, ?, ?)'));
+    $values = [];
+    foreach ($batch as [$accidentId, $name, $text, $numeric]) {
+        array_push($values, $accidentId, $name, $text, $numeric);
+    }
+    $db->prepare('INSERT INTO accident_filter_values (accident_id, name, value_text, numeric_value) VALUES ' . $placeholders)
+        ->execute($values);
+    $batch = [];
+}
+
 function importCsvFiles(PDO $db): void
 {
     $files = glob(__DIR__ . '/raw_data/*.csv') ?: [];
@@ -35,10 +60,12 @@ function importCsvFiles(PDO $db): void
 
     $db->beginTransaction();
     try {
+        $db->exec('DELETE FROM accident_filter_values');
         $db->exec('DELETE FROM accidents');
         $db->exec('DELETE FROM accident_columns');
         $insertColumn = $db->prepare('INSERT IGNORE INTO accident_columns (name) VALUES (?)');
         $insertAccident = $db->prepare('INSERT INTO accidents (source, year, data) VALUES (?, ?, ?)');
+        $filterBatch = [];
 
         foreach ($files as $file) {
             $handle = fopen($file, 'rb');
@@ -80,7 +107,20 @@ function importCsvFiles(PDO $db): void
                         (int) $row[$yearIndex],
                         json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     ]);
+                    $accidentId = (int) $db->lastInsertId();
+                    foreach ($data as $name => $value) {
+                        $filterBatch[] = [
+                            $accidentId,
+                            $name,
+                            $value,
+                            numericFilterValue($value),
+                        ];
+                        if (count($filterBatch) >= 1000) {
+                            insertFilterValues($db, $filterBatch);
+                        }
+                    }
                 }
+                insertFilterValues($db, $filterBatch);
             } finally {
                 fclose($handle);
             }

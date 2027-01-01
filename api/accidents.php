@@ -91,8 +91,7 @@ try {
             fail(400, 'Cannot combine a set and range for ' . $name);
         }
         $isYear = $name === 'year';
-        $expression = $isYear ? 'year' : 'JSON_UNQUOTE(JSON_EXTRACT(data, ?))';
-        $path = $isYear ? null : '$."' . substr($name, 7) . '"';
+        $filterName = $isYear ? null : substr($name, 7);
 
         if (isset($spec['values'])) {
             $items = $spec['values'];
@@ -104,9 +103,14 @@ try {
                 }
                 $items = array_map('intval', $items);
             }
-            $sql .= ' AND ' . $expression . ' IN (' . implode(',', array_fill(0, count($items), '?')) . ')';
-            if (!$isYear) {
-                $values[] = $path;
+            if ($isYear) {
+                $sql .= ' AND year IN (' . implode(',', array_fill(0, count($items), '?')) . ')';
+            } else {
+                $sql .= ' AND EXISTS (SELECT 1 FROM accident_filter_values fv'
+                    . ' WHERE fv.accident_id = accidents.id'
+                    . ' AND fv.name = ?'
+                    . ' AND fv.value_text IN (' . implode(',', array_fill(0, count($items), '?')) . '))';
+                $values[] = $filterName;
             }
             array_push($values, ...$items);
             continue;
@@ -133,16 +137,26 @@ try {
             continue;
         }
 
-        $jsonValue = 'JSON_UNQUOTE(JSON_EXTRACT(data, ?))';
-        $sql .= ' AND ' . $jsonValue . " REGEXP '^[+-]?[0-9]+([.,][0-9]+)?$'";
-        $values[] = $path;
-        foreach ([[$minimum, '>='], [$maximum, '<=']] as [$bound, $operator]) {
-            if ($bound !== null) {
-                $sql .= " AND CAST(REPLACE(" . $jsonValue . ", ',', '.') AS DECIMAL(30,10)) " . $operator . ' ?';
-                $values[] = $path;
-                $values[] = str_replace(',', '.', $bound);
-            }
+        $rangeClauses = [];
+        $rangeValues = [];
+        if ($minimum !== null) {
+            $rangeClauses[] = 'fv.numeric_value >= ?';
+            $rangeValues[] = str_replace(',', '.', $minimum);
         }
+        if ($maximum !== null) {
+            $rangeClauses[] = 'fv.numeric_value <= ?';
+            $rangeValues[] = str_replace(',', '.', $maximum);
+        }
+        $sql .= ' AND EXISTS (SELECT 1 FROM accident_filter_values fv'
+            . ' WHERE fv.accident_id = accidents.id'
+            . ' AND fv.name = ?'
+            . ' AND fv.numeric_value IS NOT NULL';
+        if ($rangeClauses) {
+            $sql .= ' AND ' . implode(' AND ', $rangeClauses);
+        }
+        $sql .= ')';
+        $values[] = $filterName;
+        array_push($values, ...$rangeValues);
     }
 
     $sql .= ' ORDER BY id LIMIT ?';
