@@ -13,6 +13,7 @@ let keepTable = false;
 const PAGE_SIZE = 1000; 
 const MAX_MARKERS = 4000; // maximale Anzahl geladener Unfälle, inklusive Rand
 const PRELOAD_MARGIN = 0.5;
+const FOCUS_ZOOM = 16; // Mindestzoom nach einem Klick auf eine Tabellenzeile
 
 const SEVERITY = {
 "1": {label: "Unfall mit Getöteten", color: "#7b0000"},
@@ -94,6 +95,8 @@ const POPUP_SECTIONS = [
         ["LINREFY", "UTM Y (Zone 32N)"]
     ]]
 ];
+// Die Tabelle zeigt dieselben Gruppen und Spalten wie das Popup
+const TABLE_SECTIONS = POPUP_SECTIONS;
 // Technische Spalten; alle übrigen Spalten werden danach automatisch angehängt
 const TECHNICAL_FIELDS = [
     ["PLST", "Plausibilisierung", PLAUSIBILISIERUNG],
@@ -204,16 +207,13 @@ function addMarker(record) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
     const severity = SEVERITY[data.UKATEGORIE] || UNKNOWN;
-    L.circleMarker([lat, lng], {
+    const marker = L.circleMarker([lat, lng], {
         radius: 6,
         color: "#333",
         weight: 1,
         fillColor: severity.color,
         fillOpacity: 0.85
-    })
-    .bindPopup(`<strong>${severity.label}</strong><br>` +
-    `Jahr: ${Number(data.UJAHR)}, Monat: ${Number(data.UMONAT)}, Stunde: ${Number(data.USTUNDE)}`)
-    .addTo(markerLayer);
+    }).addTo(markerLayer);
     loadedAccidents.set(record.id, {data, marker, row: null});
     marker.on("click", () => {
         L.popup({maxWidth: 340, minWidth: 280, maxHeight: 320, className: "accident-popup"})
@@ -239,6 +239,15 @@ function formatValue(value, format) {
     const code = text.replace(/^0+(?=\d)/, ""); // "01" -> "1", "0" bleibt "0"
     const formatted = typeof format === "function" ? format(code) : format[code];
     return formatted ?? text;
+}
+
+// Formatiert ein Feld eines Unfalls für Popup und Tabelle
+function formatField(data, [column, , format]) {
+    // 2016 und 2017 wurden Güterkraftfahrzeuge unter "Sonstige" erfasst
+    if (column === "ISTGKFZ" && isMissing(data[column]) && Number(data.UJAHR) <= 2017) {
+        return "in „Sonstige“ enthalten";
+    }
+    return formatValue(data[column], format);
 }
 
 // Baut den Popup-Inhalt mit allen Daten des Unfalls auf.
@@ -269,14 +278,10 @@ function createPopupContent(record) {
 
     const shown = new Set();
     function toRows(fields) {
-        return fields.map(([column, label, format]) => {
+        return fields.map(field => {
+            const [column, label] = field;
             shown.add(column);
-            let value = formatValue(data[column], format);
-            // 2016 und 2017 wurden Güterkraftfahrzeuge unter "Sonstige" erfasst
-            if (column === "ISTGKFZ" && isMissing(data[column]) && Number(data.UJAHR) <= 2017) {
-                value = "in „Sonstige“ enthalten";
-            }
-            return [label, value];
+            return [label, formatField(data, field)];
         });
     }
 
