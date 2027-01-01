@@ -35,19 +35,65 @@ function numericFilterValue(string $value): ?string
     return is_finite($number) ? $normalized : null;
 }
 
+function csvDataRowCount(string $file): int
+{
+    $handle = fopen($file, 'rb');
+    if ($handle === false) {
+        return 0;
+    }
+    fgetcsv($handle, 0, ';', '"', '');
+    $count = 0;
+    while (fgetcsv($handle, 0, ';', '"', '') !== false) {
+        $count++;
+    }
+    fclose($handle);
+    return $count;
+}
+
+function printFileProgress(string $fileName, int $completed, int $total, int $width = 40): void
+{
+    $percent = $total > 0 ? min(100, (int) floor(($completed / $total) * 100)) : 100;
+    $filled = $total > 0 ? (int) floor(($completed / $total) * $width) : $width;
+    $bar = str_repeat('#', $filled) . str_repeat('-', $width - $filled);
+    fwrite(STDOUT, "\r{$fileName} [{$bar}] {$percent}% (" . number_format($completed) . '/' . number_format($total) . ')');
+    if ($completed >= $total) {
+        fwrite(STDOUT, PHP_EOL);
+    }
+    fflush(STDOUT);
+}
+
 function insertFilterValues(PDO $db, array &$batch): void
 {
     if (!$batch) {
         return;
     }
-    $placeholders = implode(',', array_fill(0, count($batch), '(?, ?, ?, ?)'));
-    $values = [];
-    foreach ($batch as [$accidentId, $name, $text, $numeric]) {
-        array_push($values, $accidentId, $name, $text, $numeric);
+    foreach (array_chunk($batch, 8000) as $chunk) {
+        $placeholders = implode(',', array_fill(0, count($chunk), '(?, ?, ?, ?)'));
+        $values = [];
+        foreach ($chunk as [$accidentId, $name, $text, $numeric]) {
+            array_push($values, $accidentId, $name, $text, $numeric);
+        }
+        $db->prepare('INSERT INTO accident_filter_values (accident_id, name, value_text, numeric_value) VALUES ' . $placeholders)
+            ->execute($values);
     }
-    $db->prepare('INSERT INTO accident_filter_values (accident_id, name, value_text, numeric_value) VALUES ' . $placeholders)
+    $batch = [];
+}
+
+function insertAccidents(PDO $db, array &$batch): int
+{
+    if (!$batch) {
+        return 0;
+    }
+    $firstId = (int) $db->query('SELECT COALESCE(MAX(id), 0) + 1 FROM accidents')->fetchColumn();
+    $placeholders = implode(',', array_fill(0, count($batch), '(?, ?, ?)'));
+    $values = [];
+    foreach ($batch as [$source, $year, $data]) {
+        array_push($values, $source, $year, $data);
+    }
+    $db->prepare('INSERT INTO accidents (source, year, data) VALUES ' . $placeholders)
         ->execute($values);
     $batch = [];
+    return $firstId;
 }
 
 function importCsvFiles(PDO $db): void
@@ -60,11 +106,18 @@ function importCsvFiles(PDO $db): void
 
     $db->beginTransaction();
     try {
+        $db->exec('SET SESSION lock_wait_timeout = 300');
+        $db->exec('SET SESSION innodb_lock_wait_timeout = 300');
+        $db->exec('SET foreign_key_checks = 0');
+        fwrite(STDOUT, 'Clearing existing data...' . PHP_EOL);
+        fflush(STDOUT);
         $db->exec('DELETE FROM accident_filter_values');
         $db->exec('DELETE FROM accidents');
         $db->exec('DELETE FROM accident_columns');
+        fwrite(STDOUT, 'Starting CSV import...' . PHP_EOL);
+        fflush(STDOUT);
         $insertColumn = $db->prepare('INSERT IGNORE INTO accident_columns (name) VALUES (?)');
-        $insertAccident = $db->prepare('INSERT INTO accidents (source, year, data) VALUES (?, ?, ?)');
+        $accidentBatch = [];
         $filterBatch = [];
 
         foreach ($files as $file) {
@@ -72,6 +125,9 @@ function importCsvFiles(PDO $db): void
             if ($handle === false) {
                 throw new RuntimeException('Could not open ' . basename($file));
             }
+            $fileName = basename($file);
+            $totalRows = csvDataRowCount($file);
+            printFileProgress($fileName, 0, $totalRows);
             try {
                 $header = fgetcsv($handle, 0, ';', '"', '');
                 if (!$header) {
@@ -102,35 +158,67 @@ function importCsvFiles(PDO $db): void
                         throw new RuntimeException('Invalid UJAHR in ' . basename($file) . ' at line ' . $line);
                     }
                     $data = array_combine($names, $row);
-                    $insertAccident->execute([
+                    $accidentBatch[] = [
                         basename($file),
                         (int) $row[$yearIndex],
                         json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                    ]);
-                    $accidentId = (int) $db->lastInsertId();
-                    foreach ($data as $name => $value) {
-                        $filterBatch[] = [
-                            $accidentId,
-                            $name,
-                            $value,
-                            numericFilterValue($value),
-                        ];
-                        if (count($filterBatch) >= 1000) {
+                        $data,
+                    ];
+                    if (count($accidentBatch) >= 1000) {
+                        $indexedAccidents = $accidentBatch;
+                        $firstAccidentId = insertAccidents($db, $accidentBatch);
+                        foreach ($indexedAccidents as $offset => $indexedAccident) {
+                            $accidentData = $indexedAccident[3];
+                            $accidentId = $firstAccidentId + $offset;
+                            foreach ($accidentData as $name => $value) {
+                                $filterBatch[] = [
+                                    $accidentId,
+                                    $name,
+                                    $value,
+                                    numericFilterValue($value),
+                                ];
+                            }
+                        }
+                        if (count($filterBatch) >= 10000) {
                             insertFilterValues($db, $filterBatch);
+                        }
+                    }
+                    $completedRows = $line - 1;
+                    if ($completedRows % 1000 === 0) {
+                        printFileProgress($fileName, $completedRows, $totalRows);
+                    }
+                }
+                if ($accidentBatch) {
+                    $indexedAccidents = $accidentBatch;
+                    $firstAccidentId = insertAccidents($db, $accidentBatch);
+                    foreach ($indexedAccidents as $offset => $indexedAccident) {
+                        $accidentData = $indexedAccident[3];
+                        $accidentId = $firstAccidentId + $offset;
+                        foreach ($accidentData as $name => $value) {
+                            $filterBatch[] = [
+                                $accidentId,
+                                $name,
+                                $value,
+                                numericFilterValue($value),
+                            ];
                         }
                     }
                 }
                 insertFilterValues($db, $filterBatch);
+                printFileProgress($fileName, $totalRows, $totalRows);
             } finally {
                 fclose($handle);
             }
-            fwrite(STDOUT, 'Imported ' . basename($file) . PHP_EOL);
+                fwrite(STDOUT, 'Imported ' . basename($file) . PHP_EOL);
+                fflush(STDOUT);
         }
         $db->commit();
+        $db->exec('SET foreign_key_checks = 1');
     } catch (Throwable $error) {
         if ($db->inTransaction()) {
             $db->rollBack();
         }
+        $db->exec('SET foreign_key_checks = 1');
         throw $error;
     }
 }
