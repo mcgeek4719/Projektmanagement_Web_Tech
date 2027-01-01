@@ -1,0 +1,475 @@
+/* Colour Scheme */
+:root {
+    --nacht: #24123f;      /* Filterleiste, Tabellenkopf */
+    --pflaume: #3c2266;    /* geschlossene Kategorien */
+    --violett: #6a35cf;    /* Aktionen, gesetzte Häkchen */
+    --flieder: #cdb8f7;    /* geöffnete oder ausgewählte Elemente */
+    --nebel: #f3eefb;      /* helle Flächen */
+    --seite: #e4dbf3;      /* Seitenhintergrund */
+    --tinte: #2a1a45;      /* Text */
+}
+
+/* Creates the cut off look */
+* {
+    --cut: 12px;
+    --kante: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 18px;
+    background: var(--seite);
+    color: var(--tinte);
+    font: 16px/1.4 Bahnschrift, "DIN Alternate", system-ui, sans-serif;
+}
+
+h2 {
+    margin: 28px 0 10px;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+button {
+    padding: 8px 16px;
+    border: 0;
+    background: var(--flieder);
+    color: var(--tinte);
+    font: inherit;
+    cursor: pointer;
+    clip-path: var(--kante);
+    --cut: 8px;
+}
+
+button:hover {
+    background: #bba0f2;
+}
+
+:focus-visible {
+    outline: 3px solid var(--violett);
+    outline-offset: -3px;
+}
+
+#dashboard {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 18px;
+    height: 78vh;
+    min-height: 520px;
+}
+
+#dashboard main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+#mymap {
+    --cut: 28px;
+    flex: 1;
+    min-height: 0;
+    clip-path: var(--kante);
+    font-family: inherit;
+}
+
+#mymap .leaflet-tile-pane {
+    filter: saturate(0.65);
+}
+
+#mapStatus {
+    min-height: 30px;
+    padding-top: 7px;
+}
+
+#filterPanel {
+    --cut: 28px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--nacht);
+    color: #fff;
+    clip-path: var(--kante);
+}
+
+.filter-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px 14px 16px;
+}
+
+.filter-header h2 {
+    margin: 0;
+}
+
+#filterResetButton {
+    padding: 5px 12px;
+    background: var(--pflaume);
+    color: #e6dafc;
+    font-size: 14px;
+}
+
+#filterResetButton:hover {
+    background: #53318a;
+}
+
+.filter-groups {
+    flex: 1;
+    min-height: 0;
+    padding: 0 16px;
+    overflow-y: auto;
+    scrollbar-color: #7f5fc0 transparent;
+    scrollbar-width: thin;
+}
+
+.filter-footer {
+    padding: 14px 16px 18px;
+}
+
+#filterButton {
+    width: 100%;
+    padding: 12px 30px 12px 20px;
+    background: #8450e6;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+#filterButton:hover {
+    background: #7440d8;
+}
+
+#filterPanel button:focus-visible,
+.filter-group:not([open]) summary:focus-visible {
+    outline-color: #fff;
+}
+
+.filter-group {
+    margin-bottom: 6px;
+    background: var(--nebel);
+    color: var(--tinte);
+    clip-path: var(--kante);
+}
+
+.filter-group summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 43px;
+    padding: 8px 16px 8px 14px;
+    background: var(--pflaume);
+    color: #fff;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.filter-group summary::-webkit-details-marker {
+    display: none;
+}
+
+.filter-group summary:hover {
+    background: #53318a;
+}
+
+.filter-group[open] summary {
+    background: var(--flieder);
+    color: var(--tinte);
+    font-weight: 600;
+}
+
+.filter-group summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin: -4px 3px 0 auto;
+    border-right: 2px solid;
+    border-bottom: 2px solid;
+    transform: rotate(45deg);
+    transition: transform 0.15s;
+}
+
+.filter-group[open] summary::after {
+    margin-top: 4px;
+    transform: rotate(225deg);
+}
+
+.filter-count {
+    --cut: 6px;
+    min-width: 26px;
+    padding: 1px 8px;
+    background: #fff;
+    color: var(--nacht);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    clip-path: var(--kante);
+}
+
+.filter-options {
+    padding: 8px 6px 14px;
+}
+
+.filter-options label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 5px 8px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.filter-options label:hover {
+    background: #e4d8f8;
+}
+
+.filter-options input[type="checkbox"] {
+    --cut: 5px;
+    display: grid;
+    flex: none;
+    place-content: center;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    background: #9478c9;
+    clip-path: var(--kante);
+    appearance: none;
+    cursor: pointer;
+}
+
+.filter-options input[type="checkbox"]::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    clip-path: polygon(0 0, 10px 0, 100% 4px, 100% 100%, 4px 100%, 0 10px);
+}
+
+.filter-options input[type="checkbox"]:checked {
+    background: var(--violett);
+}
+
+.filter-options input[type="checkbox"]:checked::before {
+    clip-path: polygon(8% 52%, 22% 38%, 41% 57%, 79% 15%, 93% 29%, 42% 85%);
+}
+
+.filter-options input[type="checkbox"]:focus-visible {
+    outline: none;
+}
+
+.filter-options label:has(input[type="checkbox"]:focus-visible) {
+    outline: 3px solid var(--violett);
+    outline-offset: -3px;
+}
+
+.filter-options .filter-date {
+    align-items: center;
+}
+
+.filter-options .filter-date:hover {
+    background: none;
+}
+
+.filter-date input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-bottom: 2px solid var(--violett);
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+#currentTime {
+    margin: 8px 8px 0;
+    font-size: 15px;
+}
+
+.severity-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-right: 7px;
+    border: 1px solid #333;
+    border-radius: 50%;
+}
+
+#mymap .leaflet-bar {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    clip-path: var(--kante);
+    --cut: 9px;
+}
+
+#mymap .leaflet-bar a {
+    border-color: #53318a;
+    border-radius: 0;
+    background: var(--nacht);
+    color: #fff;
+}
+
+#mymap .leaflet-bar a:hover {
+    background: var(--violett);
+}
+
+#mymap .leaflet-bar a.leaflet-disabled {
+    color: #9c86c4;
+}
+
+.legend {
+    --cut: 12px;
+    padding: 8px 16px 8px 14px;
+    background: var(--nebel);
+    color: var(--tinte);
+    font-size: 13px;
+    line-height: 1.6;
+    clip-path: var(--kante);
+}
+
+.legend span {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 7px;
+    border: 1px solid #333;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+.accident-popup .leaflet-popup-content-wrapper {
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--tinte);
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+
+.accident-popup {
+    filter: drop-shadow(0 3px 8px rgba(36, 18, 63, 0.45));
+}
+
+.accident-popup h3 {
+    margin: 0 0 10px;
+    padding-left: 8px;
+    border-left: 6px solid;
+    font-size: 17px;
+}
+
+.accident-popup h4 {
+    margin: 14px 0 4px;
+    color: #5527b0;
+    font-size: 15px;
+}
+
+.accident-popup table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.accident-popup th,
+.accident-popup td {
+    padding: 3px 0;
+    border-top: 1px solid #ddd0f2;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.accident-popup th {
+    width: 42%;
+    padding-right: 8px;
+    color: #61507f;
+    font-weight: normal;
+}
+
+#accidentTable {
+    --cut: 22px;
+    max-height: 400px;
+    overflow: auto;
+    background: #fff;
+    clip-path: var(--kante);
+    scrollbar-color: #9478c9 var(--nebel);
+}
+
+#accidentTable table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+#accidentTable thead {
+    position: sticky;
+    top: 0;
+}
+
+#accidentTable th,
+#accidentTable td {
+    padding: 6px 14px;
+    text-align: left;
+}
+
+#accidentTable td {
+    border-bottom: 1px solid #e6dcf5;
+}
+
+#accidentTable th {
+    background: var(--pflaume);
+    color: #fff;
+    font-weight: normal;
+}
+
+#accidentTable tr:first-child th[scope="colgroup"] {
+    border-left: 1px solid #7f5fc0;
+    background: var(--nacht);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+#accidentTable tbody tr {
+    cursor: pointer;
+}
+
+#accidentTable tbody tr:hover {
+    background: var(--nebel);
+}
+
+#accidentTable tbody tr.selected {
+    background: var(--flieder);
+}
+
+#debugOutput {
+    margin-top: 24px;
+    font-size: 14px;
+}
+
+#filterPackageDebug {
+    white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .filter-group summary::after {
+        transition: none;
+    }
+}
+
+@media (max-width: 800px) {
+    #dashboard {
+        display: block;
+        height: auto;
+    }
+
+    .filter-groups {
+        max-height: 55vh;
+    }
+
+    #mymap {
+        flex: none;
+        height: 60vh;
+        margin-top: 18px;
+    }
+}
