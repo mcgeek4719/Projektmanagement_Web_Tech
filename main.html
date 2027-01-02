@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
         <script src="mapHandler.js"></script>
+        <script src="districtLayer.js"></script>
         <script src="regionNames.js"></script>
         <script src="accidentApi.js"></script>
         <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -192,8 +193,8 @@
             </aside>
         </div>
 
-        <h2>Unfälle im Kartenausschnitt</h2>
-        <div id="accidentTable" tabindex="0" role="region" aria-label="Unfälle im Kartenausschnitt"></div>
+        <h2 id="tableHeading">Unfälle im Kartenausschnitt</h2>
+        <div id="accidentTable" tabindex="0" role="region" aria-labelledby="tableHeading"></div>
 
         <footer>
             <small>

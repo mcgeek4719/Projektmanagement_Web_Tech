@@ -11,7 +11,21 @@
  * @throws {Error} If the API request fails.
  */
 async function getAccidents({limit = 100, after = 0, year, filters = {}} = {}) {
-    const params = new URLSearchParams({limit, after});
+    return requestApi("api/accidents.php", new URLSearchParams({limit, after}), year, filters);
+}
+
+/**
+ * Fetches the number of accidents per district.
+ *
+ * @param {object} [filters={}] Column filters as in getAccidents, whole numbers only.
+ * @returns {Promise<object>} A promise that resolves to {results: [{code, lat, lng, years, total, killed, severe, light}]}.
+ */
+async function getDistricts(filters = {}) {
+    return requestApi("api/districts.php", new URLSearchParams(), undefined, filters);
+}
+
+// Adds the filters to the parameters and sends the request
+async function requestApi(url, params, year, filters) {
     function appendFilter(key, value) {
         function appendScalar(name, scalar) {
             if ((typeof scalar !== "string" && typeof scalar !== "number") ||
@@ -38,7 +52,7 @@ async function getAccidents({limit = 100, after = 0, year, filters = {}} = {}) {
         throw new TypeError("filters must be an object");
     }
     for (const [column, value] of Object.entries(filters)) appendFilter(`filter.${column}`, value);
-    const response = await fetch(`api/accidents.php?${params}`);
+    const response = await fetch(`${url}?${params}`);
     if (!response.ok) {
         const body = await response.json();
         throw new Error(body.error || `Request failed: ${response.status}`);

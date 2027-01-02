@@ -444,6 +444,59 @@ button:hover {
     vertical-align: middle;
 }
 
+.district-view .legend:not(.district-legend),
+.legend.district-legend {
+    display: none;
+}
+
+.district-view .legend.district-legend {
+    display: block;
+}
+
+.district-legend div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.district-legend .district-size {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 50px;
+    height: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+}
+
+.district-legend i {
+    border: 1px solid var(--nacht);
+    border-radius: 50%;
+    background: rgba(106, 53, 207, 0.55);
+}
+
+.district-legend .no-data {
+    width: 12px;
+    height: 12px;
+    border: 1px dashed #555;
+    background: rgba(173, 181, 189, 0.6);
+}
+
+#districtTable {
+    width: 100%;
+}
+
+.district-label {
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    text-shadow: 0 0 3px var(--nacht), 0 0 3px var(--nacht);
+    white-space: nowrap;
+}
+
 .place-search {
     width: 290px;
     padding: 11px 17px 11px 13px;

@@ -127,6 +127,7 @@ function initMap() {
     addLegend();
     addSearchBar();
     createAccidentTable();
+    initDistrictView();
     map.on('moveend', () => {
         clearTimeout(debounceTimeout);
         debounceTimeout = setTimeout(updateView, 300);
@@ -142,11 +143,12 @@ function updateView() {
     keepTable = false;
 
     requestID++; 
-    if (map.getZoom() < 11) {
+    if (map.getZoom() < MIN_ACCIDENT_ZOOM) {
         clearAllMarkers();
-        setStatus("Bitte näher heranzoomen, um Unfälle zu sehen.");
+        showDistricts();
         return;
     }
+    hideDistricts();
     showVisibleAccidents(); 
     if (!isViewLoaded()) loadAccidents();
 }
