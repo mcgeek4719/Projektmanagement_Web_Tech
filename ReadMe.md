@@ -12,7 +12,13 @@ Mitglieder sind Gabriel Höpfner, Nils Kronfeld und Franz Horatio Ingo Hirsch
 C:\xampp\php\php.exe import.php
 ```
 
-4. Open `http://localhost/Projektmanagement_Web_Tech/` (adjust the folder name if needed).
+4. Build the data for the district view (repeat this after every import):
+
+```powershell
+C:\xampp\php\php.exe build_districts.php
+```
+
+5. Open `http://localhost/Projektmanagement_Web_Tech/` (adjust the folder name if needed).
 
 The PHP API uses PDO MySQL and defaults to XAMPP's `root` account with no password. Change the defaults in `config.php`, or set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` environment variables for a different MySQL/MariaDB account. Re-run the import command whenever source CSV files change. The importer replaces the records in one transaction and can only be run from the command line.
 
@@ -48,7 +54,7 @@ Requirements
 How accidents are loaded
 
  1. `initMap()` creates the map and calls `updateView()`. After that, `updateView()` runs 300 ms after every pan or zoom.
- 2. Below zoom level 11, no accidents are shown and the user is asked to zoom in.
+ 2. Below zoom level 11, one circle per district is shown instead of single accidents (see District view).
  3. Accidents that are already loaded are shown immediately. `loadAccidents()` only requests data if the visible area is not fully covered.
  4. Data is requested in pages of 1000 accidents and for an area larger than the visible one, so that small movements need no new request.
  5. Loading stops at 4000 accidents. The status text then says that there are more, and zooming in loads them.
@@ -73,13 +79,22 @@ Settings
  | `MAX_MARKERS`       | 4000  | maximum number of loaded accidents                                           |
  | `PRELOAD_MARGIN`    | 0.5   | additional area loaded on each side, as a share of the visible area          |
  | `FOCUS_ZOOM`        | 16    | minimum zoom after a click on a table row, maximum zoom after a place search |
- | `MIN_ACCIDENT_ZOOM` | 11    | minimum zoom after a place search                                            |
+ | `MIN_ACCIDENT_ZOOM` | 11    | minimum zoom for single accidents and after a place search                   |
 
- If the zoom level from which accidents are loaded should change, adjust both `MIN_ACCIDENT_ZOOM` and the `11` in `updateView()`.
+ `MIN_ACCIDENT_ZOOM` is also the zoom level from which single accidents are shown instead of districts.
 
 Changing the displayed fields
 
  `POPUP_SECTIONS` defines the groups, columns and labels of the popup and the table. Each field has the form `["COLUMN", "Label", format]`. `format` is optional and is either a lookup table such as `LICHT` or a function such as `formatHour`. The table uses the same fields, except for those listed in `COORDINATE_COLUMNS`.
+
+### District view
+
+ Below zoom level 11, `districtLayer.js` shows one circle per district (Landkreis or kreisfreie Stadt). No district borders are needed: the circle is placed at the average position of all accidents of the district. Its area is proportional to the average number of accidents per year. Hovering shows the details, a click zooms in to the single accidents. The table below the map lists the visible districts. All filters of the side panel are applied.
+
+ - `build_districts.php` creates the tables `accident_stats` (one short row per accident) and `districts` (positions) from the imported accidents. It does not change the existing tables. To remove the feature's data, drop these two tables.
+ - `api/districts.php` returns `{ "results": [{ "code": "07315", "lat": ..., "lng": ..., "years": 6, "total": ..., "killed": ..., "severe": ..., "light": ... }] }`. It accepts the `filter.COLUMN` parameters of `api/accidents.php` for the columns used by the side panel, with whole numbers only. Browser code can call `await getDistricts(filters)`.
+ - The states have data from different years on, so only years with data count for the average. `years: 0` means that there is no data for the selected period; these districts are shown in grey. For the truck filter (`ISTGKFZ`), 2016 and 2017 are left out because they have no separate value for trucks.
+ - Berlin is counted as one district, Eisenach as part of the Wartburgkreis and Osterode am Harz as part of Göttingen in all years.
 
 Data sources
 
@@ -96,6 +111,7 @@ Franz Horatio Ingo Hirsch
  - Formatting of the Data for the regionNames.js file
  - Zoom in logic for highlighted places and markers
  - Seperation of main.html and style.css
+ - Fixing errors in the heatmap
 
  Gemini (Google)
  - Research for libraries/datasets listed in Map and Accident Table in Data Sources
