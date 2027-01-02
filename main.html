@@ -18,7 +18,7 @@
 
         <!-- Statistiken -->
          <script src="statisticHandler.js" defer></script>
-
+         <script src="statisticsPanel.js" defer></script>
          
         <!-- Script -->
         <script type="text/javascript">
@@ -298,15 +298,20 @@
             </aside>
 
             <main>
-                <div id="mymap"></div>
-                <div id="mapStatus" role="status"></div>
-            </main>
+                <div id="mapFrame">
+                    <div id="mymap"></div>
+                    </div>
+                    <div id="mapStatus" role="status"></div>
+                </main>
+
+            <aside id="statisticsPanel" aria-label="Statistiken">
+                <button type="button" id="statisticsToggle" aria-expanded="false" aria-controls="statistics">Statistiken</button>
+                <div id="statistics"></div>
+            </aside>
         </div>
 
         <h2>Unfälle im Kartenausschnitt</h2>
         <div id="accidentTable" tabindex="0" role="region" aria-label="Unfälle im Kartenausschnitt"></div>
-
-        <div id="statistics"></div>
 
         <details id="debugOutput">
             <summary>Debug-Ausgabe der Filter</summary>
