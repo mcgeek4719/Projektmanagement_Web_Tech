@@ -86,3 +86,16 @@ Data sources
  - Map: © OpenStreetMap contributors
  - Place search: [Photon](https://photon.komoot.io) by komoot, based on OpenStreetMap data. The service is free, so avoid sending many requests in a short time.
  - District and municipality names: [Statistische Ämter des Bundes und der Länder](https://www.statistikportal.de/de/statistische-aemter), prepared by [Datenguide](https://github.com/datenguide/metadata), names shortened, [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0)
+
+
+
+### AI USAGE
+Franz Horatio Ingo Hirsch
+ Claude AI (Anthropic)
+ - Optimising of the Markers (from Markers with unique Layers to a single canvas)
+ - Formatting of the Data for the regionNames.js file
+ - Zoom in logic for highlighted places and markers
+ - Seperation of main.html and style.css
+
+ Gemini (Google)
+ - Research for libraries/datasets listed in Map and Accident Table in Data Sources
