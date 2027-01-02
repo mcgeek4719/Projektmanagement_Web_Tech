@@ -1,229 +1,130 @@
-const filterButton = document.getElementById("filterButton");
-const filterResetButton = document.getElementById("filterResetButton");
+const MIN_DATE = "2016-01-01";
+const MAX_DATE = "2022-12-31";
 
-// Einrichten des Bundeslandfilters
-const federalStateCheckboxes = document.querySelectorAll("#federalStates input");
-let checkedFederalStates = [];
+const [dateFrom, dateTo] = document.querySelectorAll("#timestampFilter input");
+const hourFrom = document.getElementById("hourFrom");
+const hourTo = document.getElementById("hourTo");
 
-// Einrichten des Fahrzeugtypenfilters
-const vehicleTypeCheckboxes = document.querySelectorAll("#vehicleTypes input");
-let checkedVehicleTypes = new Map();
-checkedVehicleTypes.set("ByFoot", false);
-checkedVehicleTypes.set("Bike", false);
-checkedVehicleTypes.set("PKW", false);
-checkedVehicleTypes.set("Krad", false);
-checkedVehicleTypes.set("Gkfz", false);
-checkedVehicleTypes.set("vehicleOther", false);
+// Container-ID -> Datenbankspalte
+const columns = {
+    federalStates: "ULAND",
+    lightFilter: "ULICHTVERH",
+    accidentSeverityFilter: "UKATEGORIE",
+    accidentKindFilter: "UART",
+    accidentTypeFilter: "UTYP1",
+    roadConditionFilter: "USTRZUSTAND",
+    weekdayFilter: "UWOCHENTAG"
+};
 
-// Einrichten des Zeitraumfilters
-const timeStamps = document.querySelectorAll("#timestampFilter input");
-let selectedTimeStamps = [];
-const currentTimeButton = document.getElementById("currentTime");
+const checkedValues = id =>
+    [...document.querySelectorAll(`#${id} input:checked`)].map(box => box.value);
 
-// Einrichten des Lichtverhältnisfilters
-const lightConditionCheckboxes = document.querySelectorAll("#lightFilter input");
-let checkedLightConditions = [];
-
-// Einrichten des Unfallkategorienfilters
-const accidentSeverityCheckboxes = document.querySelectorAll("#accidentSeverityFilter input");
-let checkedAccidentSeverities = [];
-
-// Einrichten des Unfallartenfilters
-const accidentKindCheckboxes = document.querySelectorAll("#accidentKindFilter input");
-let checkedAccidentKinds = [];
-
-// Einrichten des Unfalltypenfilters
-const accidentTypeCheckboxes = document.querySelectorAll("#accidentTypeFilter input");
-let checkedAccidentTypes = [];
-
-// Einrichten des Straßenzustandfilters
-const roadConditionCheckboxes = document.querySelectorAll("#roadConditionFilter input");
-let checkedRoadConditions = [];
-
-// Funktion zum Füllen der Input-Elemente und Aktualisieren der Filterliste
-function fillCheckboxElements(inputElements, selectArray){
-    // Für jedes Inputelement
-    inputElements.forEach(item => {
-        // Fügt einen EventListener hinzu, der
-        item.addEventListener("change", function() {
-
-
-            selectArray.length = 0;
-
-            // bei Update von einem Filterelement die Filterliste updated
-            inputElements.forEach(item => {
-                if (item.checked) {
-                    selectArray.push(item.value);
-                }
-            });
-        });
-
-    });
-}
-
-function fillTimestampElements(inputElements, selectArray) {
-    inputElements.forEach(item => {
-        item.addEventListener("change", function() {
-
-            selectArray.length = 0;
-
-            inputElements.forEach(item => {
-                if (item.value !== "") {
-                    selectArray.push(item.value);
-                }
-            });
-        });
-    });
-}
-
-function fillVehicleTypeElements(inputElements, selectMap) {
-    inputElements.forEach(item => {
-        item.addEventListener("change", function() {
-
-            selectMap.forEach((value, key) => {
-                selectMap.set(key, false);
-            })
-
-            inputElements.forEach(item => {
-                if (item.checked) {
-                    selectMap.set(item.value, true);
-                }
-            })
-        })
-    })
-}
-
-function formatDateTime(timestamp) {
-    const date = new Date(timestamp);
-
-    return date.getFullYear() + "-" +
-        String(date.getMonth() + 1).padStart(2, "0") + "-" +
-        String(date.getDate()).padStart(2, "0") + "T" +
-        String(date.getHours()).padStart(2, "0") + ":" +
-        String(date.getMinutes()).padStart(2, "0");
-}
-
-
-function getTimestampFilters() {
-    const [start, end] = timeStamps;
+function buildAccidentFilters() {
     const filters = {};
-    if (!start.value && !end.value) return filters;
 
-    const from = start.value ? new Date(start.value) : null;
-    const to   = end.value   ? new Date(end.value)   : null;
-
-    if (from && to && from > to) {
-        throw new Error("Zeitraum: 'Von' muss vor 'Bis' liegen");
+    for (const [id, column] of Object.entries(columns)) {
+        const selected = checkedValues(id);
+        if (selected.length) filters[column] = selected;
     }
 
-    // Year range (from the picked dates)
-    if (from) filters.UJAHR = { ...(filters.UJAHR ?? {}), min: from.getFullYear() };
-    if (to)   filters.UJAHR = { ...(filters.UJAHR ?? {}), max: to.getFullYear() };
-
-    // Month range — only meaningful if the whole range is within one year
-    if (from && to && from.getFullYear() === to.getFullYear()) {
-        filters.UMONAT = { min: from.getMonth() + 1, max: to.getMonth() + 1 };
+    // ULAND kommt als "8" und "08" vor
+    if (filters.ULAND) {
+        filters.ULAND = filters.ULAND.flatMap(
+            code => [...new Set([code, code.padStart(2, "0")])]);
     }
 
-    // Hour range — only meaningful if the whole range is within one day
-    const sameDay = from && to &&
-        from.toDateString() === to.toDateString();
-    if (sameDay) {
-        filters.USTUNDE = { min: from.getHours(), max: to.getHours() };
+    // jeder Fahrzeugtyp ist eine eigene Spalte
+    for (const column of checkedValues("vehicleTypes")) {
+        filters[column] = ["1"];
     }
 
     return filters;
 }
 
-// Debug Function
-function getFilterResult(){
-    let filterPackage = [
-        ...checkedFederalStates,
-        ...[...checkedVehicleTypes.keys()].filter(key => checkedVehicleTypes.get(key)),
-        ...selectedTimeStamps,
-        ...checkedLightConditions,
-        ...checkedAccidentSeverities,
-        ...checkedAccidentKinds,
-        ...checkedAccidentTypes,
-        ...checkedRoadConditions
-    ];
+function getTimestampFilters() {
+    const from = dateFrom.value;   // "YYYY-MM-DD" oder ""
+    const to = dateTo.value;
+    if (!from && !to) return {};
 
-    // Debug
-   document.getElementById("filterDebug").textContent = filterPackage.join(", ");
-   getFilterPackage();
+    if (from && to && from > to) {
+        throw new Error("Zeitraum: 'Von' muss vor 'Bis' liegen");
+    }
 
-   return filterPackage;
+    const year = date => Number(date.slice(0, 4));
+    const month = date => Number(date.slice(5, 7));
+
+    const filters = { UJAHR: {} };
+    if (from) filters.UJAHR.min = year(from);
+    if (to) filters.UJAHR.max = year(to);
+
+    // Monate nur, wenn der Zeitraum innerhalb eines Jahres liegt
+    if (from && to && year(from) === year(to)) {
+        filters.UMONAT = { min: month(from), max: month(to) };
+    }
+
+    return filters;
 }
 
+function getHourFilter() {
+    if (!hourFrom.value && !hourTo.value) return {};
 
-filterResetButton.addEventListener("click", () => {
+    // Wertebereich und Ganzzahlen stellt clampInput sicher
+    const from = Number(hourFrom.value || 0);
+    const to = Number(hourTo.value || 24);
+    if (from >= to) {
+        throw new Error("Uhrzeit: 'von' muss vor 'bis' liegen");
+    }
 
-    // Reset all checkboxes
-    const allCheckboxes = document.querySelectorAll(
-        "#federalStates input, #vehicleTypes input, #lightFilter input, #accidentSeverityFilter input, #accidentKindFilter input, #accidentTypeFilter input, #roadConditionFilter input"
-    );
-
-    allCheckboxes.forEach(item => {
-        item.checked = false;
-    });
-
-    // Reset timestamps
-    timeStamps.forEach(item => {
-        item.value = "";
-    });
-
-    // Empty all filter arrays
-    checkedFederalStates.length = 0;
-
-    checkedVehicleTypes.forEach((value, key) => {
-    checkedVehicleTypes.set(key, false);
-    });
-
-    selectedTimeStamps.length = 0;
-    checkedLightConditions.length = 0;
-    checkedAccidentSeverities.length = 0;
-    checkedAccidentKinds.length = 0;
-    checkedAccidentTypes.length = 0;
-    checkedRoadConditions.length = 0;
-
-    // Update debug output and reload the map without filters
-    applyFilters();
-});
-
-
-fillCheckboxElements(federalStateCheckboxes, checkedFederalStates);
-fillVehicleTypeElements(vehicleTypeCheckboxes, checkedVehicleTypes);
-fillTimestampElements(timeStamps, selectedTimeStamps);
-currentTimeButton.addEventListener("click", () => {
-    const now = Date.now();
-
-    selectedTimeStamps.splice(0, selectedTimeStamps.length,
-        formatDateTime(now - 60 * 60 * 1000),
-        formatDateTime(now)
-    );
-
-    timeStamps[0].value = selectedTimeStamps[0];
-    timeStamps[1].value = selectedTimeStamps[1];
-})
-
-fillCheckboxElements(lightConditionCheckboxes, checkedLightConditions);
-fillCheckboxElements(accidentSeverityCheckboxes, checkedAccidentSeverities);
-fillCheckboxElements(accidentKindCheckboxes, checkedAccidentKinds);
-fillCheckboxElements(accidentTypeCheckboxes, checkedAccidentTypes);
-fillCheckboxElements(roadConditionCheckboxes, checkedRoadConditions);
-
-filterButton.addEventListener("click", applyFilters);
+    // "14 bis 15" ist nur Stunde 14
+    return { USTUNDE: { min: from, max: to - 1 } };
+}
 
 function applyFilters() {
     try {
-        // throws on invalid input, before any markers are dropped
-        const filters = {...buildAccidentFilters(), ...getTimestampFilters()};
-        appliedFilters = filters;
-        getFilterResult();                 // still updates debug output
-        clearAllMarkers();                 // drop old markers
-        loadedArea = null;                 // force a fresh load
-        updateView();                      // triggers loadAccidents with new filters
+        // wirft bei ungültiger Eingabe, bevor Marker entfernt werden
+        appliedFilters = {...buildAccidentFilters(), ...getTimestampFilters(), ...getHourFilter()};
+        document.getElementById("filterDebug").textContent = JSON.stringify(appliedFilters);
+        clearAllMarkers();
+        loadedArea = null;   // Neuladen erzwingen
+        updateView();
     } catch (error) {
         alert("Filterfehler: " + error.message);
     }
 }
+
+function resetFilters() {
+    const groups = [...Object.keys(columns), "vehicleTypes"];
+    const selector = groups.map(id => `#${id} input`).join(", ");
+    document.querySelectorAll(selector).forEach(box => box.checked = false);
+    [dateFrom, dateTo, hourFrom, hourTo].forEach(input => input.value = "");
+    applyFilters();
+}
+
+function clampInput(input, min, max) {
+    input.addEventListener("change", () => {
+        if (input.value === "") return;
+        input.value = Math.min(Math.max(Math.trunc(Number(input.value)), min), max);
+    });
+}
+
+clampInput(hourFrom, 0, 23);
+clampInput(hourTo, 1, 24);
+
+[dateFrom, dateTo].forEach(input => {
+    input.min = MIN_DATE;
+    input.max = MAX_DATE;
+    input.addEventListener("blur", () => {
+        if (!input.value) return;
+        if (input.value < MIN_DATE) input.value = MIN_DATE;
+        if (input.value > MAX_DATE) input.value = MAX_DATE;
+    });
+});
+
+document.getElementById("currentTime").addEventListener("click", () => {
+    const hour = new Date().getHours();
+    hourFrom.value = hour;
+    hourTo.value = hour + 1;
+});
+
+document.getElementById("filterButton").addEventListener("click", applyFilters);
+document.getElementById("filterResetButton").addEventListener("click", resetFilters);
