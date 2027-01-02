@@ -10,7 +10,7 @@ if (PHP_SAPI !== 'cli') {
     exit("Run this script from the command line.\n");
 }
 
-require_once __DIR__ . '/config.php';
+require_once dirname(__DIR__) . '/php_files/config.php';
 
 // Same column names as in the CSV data, all of them contain small whole numbers
 const STAT_COLUMNS = [

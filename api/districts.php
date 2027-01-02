@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Number of accidents per district. Accepts the same filters as accidents.php, for example
 // api/districts.php?filter.UJAHR.min=2020&filter.ULAND=01&filter.ULAND=02
 
-require_once dirname(__DIR__) . '/config.php';
+require_once dirname(__DIR__) . '/php_files/config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 

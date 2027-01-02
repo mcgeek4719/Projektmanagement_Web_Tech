@@ -5,17 +5,17 @@ Mitglieder sind Gabriel Höpfner, Nils Kronfeld und Franz Horatio Ingo Hirsch
 ### XAMPP Setup
 
 1. Copy the project folder into `C:\xampp\htdocs` and start Apache and MySQL from the XAMPP Control Panel.
-2. In phpMyAdmin (`http://localhost/phpmyadmin`), import `database.sql`. This creates the `accidentdb` database and its tables.
+2. In phpMyAdmin (`http://localhost/phpmyadmin`), import `set_up_files/database.sql`. This creates the `accidentdb` database and its tables.
 3. From the project folder, import all CSV data using XAMPP's PHP CLI:
 
 ```powershell
-C:\xampp\php\php.exe import.php
+C:\xampp\php\php.exe set_up_files\import.php
 ```
 
 4. Build the data for the district view (repeat this after every import):
 
 ```powershell
-C:\xampp\php\php.exe build_districts.php
+C:\xampp\php\php.exe set_up_files\build_districts.php
 ```
 
 5. Open `http://localhost/Projektmanagement_Web_Tech/` (adjust the folder name if needed).
