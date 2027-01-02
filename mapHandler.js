@@ -8,8 +8,8 @@ let debounceTimeout = null;
 const loadedAccidents = new Map(); 
 let loadedArea = null; 
 let focusedAccident = null; 
-let placeMarker = null;
 let keepTable = false; 
+let placeMarker = null;
 
 const PAGE_SIZE = 1000; 
 const MAX_MARKERS = 4000; 
@@ -89,8 +89,8 @@ const POPUP_SECTIONS = [
     ["Ort", [
         ["ULAND", "Bundesland", BUNDESLAND],
         ["UREGBEZ", "Regierungsbezirk (Nr.)"],
-        ["UKREIS", "Kreis (Nr.)"],
-        ["UGEMEINDE", "Gemeinde (Nr.)"],
+        ["UKREIS", "Kreis"],
+        ["UGEMEINDE", "Gemeinde"],
         ["YGCSWGS84", "Breitengrad"],
         ["XGCSWGS84", "Längengrad"],
         ["LINREFX", "UTM X (Zone 32N)"],
@@ -98,7 +98,10 @@ const POPUP_SECTIONS = [
     ]]
 ];
 
-const TABLE_SECTIONS = POPUP_SECTIONS;
+// The table shows the same columns as the popup, except for the coordinates
+const COORDINATE_COLUMNS = ["YGCSWGS84", "XGCSWGS84", "LINREFX", "LINREFY"];
+const TABLE_SECTIONS = POPUP_SECTIONS.map(([heading, fields]) =>
+    [heading, fields.filter(([column]) => !COORDINATE_COLUMNS.includes(column))]);
 
 const TECHNICAL_FIELDS = [
     ["PLST", "Plausibilisierung", PLAUSIBILISIERUNG],
@@ -256,7 +259,18 @@ function formatField(data, [column, , format]) {
     if (column === "ISTGKFZ" && isMissing(data[column]) && Number(data.UJAHR) <= 2017) {
         return "in „Sonstige“ enthalten";
     }
+    if (column === "UKREIS" || column === "UGEMEINDE") return formatRegion(data, column);
     return formatValue(data[column], format);
+}
+
+// Looks up the name of the district or municipality, unknown ones are shown with their number
+function formatRegion(data, column) {
+    if (isMissing(data[column])) return "keine Angabe";
+    const part = (name, length) => String(data[name] ?? "").trim().padStart(length, "0");
+    const [district, municipalities] =
+        REGION_NAMES[part("ULAND", 2) + part("UREGBEZ", 1) + part("UKREIS", 2)] ?? [];
+    const name = column === "UKREIS" ? district : municipalities?.[part("UGEMEINDE", 3)];
+    return name ?? `Nr. ${String(data[column]).trim()}`;
 }
 
 // Creates the content for the popup that appears when a marker is clicked, displaying detailed information about the accident

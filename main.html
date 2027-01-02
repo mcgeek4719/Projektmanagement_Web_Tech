@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
         <script src="mapHandler.js"></script>
+        <script src="regionNames.js"></script>
         <script src="accidentApi.js"></script>
         <meta name="referrer" content="strict-origin-when-cross-origin">
         
@@ -30,7 +31,6 @@
         <!-- Style -->
         <link rel="stylesheet" href="style.css">
     </head>
-
 
     <body>
         <div id="dashboard">
@@ -318,4 +318,12 @@
             <div id="filterPackageDebug"></div>
         </details>
     </body>
+    <footer>
+        <small>
+            Kreis- und Gemeindenamen:
+            <a href="https://www.statistikportal.de/de/statistische-aemter">Statistische Ämter des Bundes und der Länder</a>,
+            aufbereitet von <a href="https://github.com/datenguide/metadata">Datenguide</a>, Stand 2019, Namen gekürzt,
+            <a href="https://www.govdata.de/dl-de/by-2-0">Datenlizenz Deutschland – Namensnennung – Version 2.0</a>
+        </small>
+    </footer>
 </html>

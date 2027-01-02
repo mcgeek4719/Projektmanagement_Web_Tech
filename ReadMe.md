@@ -26,4 +26,63 @@ Optional pagination parameters are `limit` (1–1000, default 100) and `after` (
 
 Filter any normalized column using `filter.COLUMN`, including year as `filter.UJAHR`; the existing `year` parameter is also supported. Each filter accepts one exact value, a set (repeat its parameter, OR within the set), or an inclusive numeric range using `.min` and/or `.max`. Different filters are combined with AND. Exact column values are strings and must match leading zeroes and decimal commas; ranges compare numbers, accepting decimal commas or dots. Missing or nonnumeric values do not match ranges. Year values must be integers from 1 to 9999. A set and range cannot be combined for the same filter; sets contain at most 500 values.
 
-For example, `api/accidents.php?year.min=2018&year.max=2022&filter.ULAND=01&filter.ULAND=02`. Browser code can call `await getAccidents({year: {min: 2018, max: 2022}, filters: {ULAND: ['01', '02'], USTUNDE: {min: 8, max: 17}}})`; errors reject the promise. Existing map and filter controls are not yet connected to the data.
+For example, `api/accidents.php?year.min=2018&year.max=2022&filter.ULAND=01&filter.ULAND=02`. Browser code can call `await getAccidents({year: {min: 2018, max: 2022}, filters: {ULAND: ['01', '02'], USTUNDE: {min: 8, max: 17}}})`; errors reject the promise. Filter controls are not yet connected to the data.
+
+
+### Map and Accident Table
+
+`mapHandler.js` controls the accident map: it loads the accidents in the visible area, draws them as markers, lists them in the table below the map and provides the legend and the place search. `main.html` starts it by calling `initMap()` once the page has loaded.
+
+Requirements
+
+ | Needed                                                  | Used for                                          | 
+ | ------------------------------------------------------- | ------------------------------------------------- |
+ | Leaflet 1.9.4                                           | map, markers, popups                              |
+ | `accidentApi.js`                                        | `getAccidents()` loads the accident data          |
+ | `regionNames.js`                                        | names of districts and municipalities             |
+ | `style.css`                                             | appearance of legend, search bar, popup and table |
+ | `#mymap`, `#mapStatus`, `#accidentTable` in `main.html` | containers for map, status text and table         |
+ 
+ The map tiles (OpenStreetMap) and the place search (Photon) need an internet connection.
+
+How accidents are loaded
+
+ 1. `initMap()` creates the map and calls `updateView()`. After that, `updateView()` runs 300 ms after every pan or zoom.
+ 2. Below zoom level 11, no accidents are shown and the user is asked to zoom in.
+ 3. Accidents that are already loaded are shown immediately. `loadAccidents()` only requests data if the visible area is not fully covered.
+ 4. Data is requested in pages of 1000 accidents and for an area larger than the visible one, so that small movements need no new request.
+ 5. Loading stops at 4000 accidents. The status text then says that there are more, and zooming in loads them.
+ 6. If the map is moved while data is loading, the outdated request is ignored (`requestID`).
+
+ The filters in the side panel are not connected to the map yet. They would have to be added to the `filters` object in `loadAccidents()`.
+
+Features
+
+ - **Markers:** The color shows the severity (`SEVERITY`). A click opens a popup with all details.
+ - **Table:** Lists the accidents in the visible area. A click on a row moves the map to the accident and highlights it. The list stays unchanged until the map is moved.
+ - **Place search:** Finds places and streets in Germany, including incomplete names. A single exact match is opened directly, otherwise up to six suggestions are shown. The selected place is marked with a sign, which disappears when the search field is cleared.
+ - **District and municipality:** `formatRegion()` translates the official codes into names. Codes that are not in the list (as of 2019) are shown as a number, for example `Nr. 105`.
+
+Settings
+
+ These constants are at the top of the file:
+
+ | Constant            | Value | Meaning                                                                      |
+ | ------------------- | ----- | ---------------------------------------------------------------------------- |
+ | `PAGE_SIZE`         | 1000  | accidents per request (the API allows at most 1000)                          |
+ | `MAX_MARKERS`       | 4000  | maximum number of loaded accidents                                           |
+ | `PRELOAD_MARGIN`    | 0.5   | additional area loaded on each side, as a share of the visible area          |
+ | `FOCUS_ZOOM`        | 16    | minimum zoom after a click on a table row, maximum zoom after a place search |
+ | `MIN_ACCIDENT_ZOOM` | 11    | minimum zoom after a place search                                            |
+
+ If the zoom level from which accidents are loaded should change, adjust both `MIN_ACCIDENT_ZOOM` and the `11` in `updateView()`.
+
+Changing the displayed fields
+
+ `POPUP_SECTIONS` defines the groups, columns and labels of the popup and the table. Each field has the form `["COLUMN", "Label", format]`. `format` is optional and is either a lookup table such as `LICHT` or a function such as `formatHour`. The table uses the same fields, except for those listed in `COORDINATE_COLUMNS`.
+
+Data sources
+
+ - Map: © OpenStreetMap contributors
+ - Place search: [Photon](https://photon.komoot.io) by komoot, based on OpenStreetMap data. The service is free, so avoid sending many requests in a short time.
+ - District and municipality names: [Statistische Ämter des Bundes und der Länder](https://www.statistikportal.de/de/statistische-aemter), prepared by [Datenguide](https://github.com/datenguide/metadata), names shortened, [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0)
