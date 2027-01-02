@@ -144,3 +144,30 @@ function getFilterPackage(){
             roadConditions: roadConditionQuery
         }, null, 2);
 }
+
+function buildAccidentFilters() {
+    getFilterPackage(); // refreshes the query arrays
+
+    const filters = {};
+
+    if (federalStateQuery.length)      filters.ULAND      = federalStateQuery.flatMap(
+        code => [...new Set([String(code), String(code).padStart(2, "0")])]); // "8" und "08"
+    if (lightConditionQuery.length)    filters.ULICHTVERH = lightConditionQuery.map(String);
+    if (accidentSeverityQuery.length)  filters.UKATEGORIE = accidentSeverityQuery.map(String);
+    if (accidentKindQuery.length)      filters.UART       = accidentKindQuery.map(String);
+    if (accidentTypeQuery.length)      filters.UTYP1      = accidentTypeQuery.map(String);
+    if (roadConditionQuery.length)     filters.USTRZUSTAND = roadConditionQuery.map(String);
+
+    // Vehicle types are stored as ISTRAD/ISTPKW/ISTFUSS/ISTKRAD/ISTGKFZ/ISTSONSTIGE = "0"/"1"
+    const vehicleColumns = {
+        ByFoot: "ISTFUSS", Bike: "ISTRAD", PKW: "ISTPKW",
+        Krad: "ISTKRAD", Gkfz: "ISTGKFZ", vehicleOther: "ISTSONSTIGE"
+    };
+    for (const [name, column] of Object.entries(vehicleColumns)) {
+        if (checkedVehicleTypes.get(name)) {
+            (filters[column] ??= []).push("1");
+        }
+    }
+
+    return filters;
+}

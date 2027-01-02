@@ -9,6 +9,7 @@ const loadedAccidents = new Map();
 let loadedArea = null; 
 let focusedAccident = null; 
 let keepTable = false; 
+let appliedFilters = {}; // wird erst durch "Filter anwenden" oder Zurücksetzen geändert
 
 const PAGE_SIZE = 1000; 
 const MAX_MARKERS = 4000; // maximale Anzahl geladener Unfälle, inklusive Rand
@@ -156,15 +157,15 @@ async function loadAccidents() {
     const current = ++requestID;
     const zoom = map.getZoom();
     const bounds = map.getBounds().pad(PRELOAD_MARGIN);
-    const filters = {
-        XGCSWGS84: {min: bounds.getWest(), max: bounds.getEast()},
-        YGCSWGS84: {min: bounds.getSouth(), max: bounds.getNorth()}
-    };
-
     const ids = new Set();
     let after = 0;
     setStatus("Lade Unfälle …");
     try {
+        const filters = {
+            XGCSWGS84: {min: bounds.getWest(), max: bounds.getEast()},
+            YGCSWGS84: {min: bounds.getSouth(), max: bounds.getNorth()},
+            ...appliedFilters,
+        };
         do {
             const page = await getAccidents({limit: PAGE_SIZE, after, filters});
             if (current !== requestID) return; // Karte wurde inzwischen bewegt
