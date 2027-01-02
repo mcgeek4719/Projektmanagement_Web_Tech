@@ -702,6 +702,24 @@ button:hover {
     }
 }
 
+#statistics h3 {
+    margin: 22px 0 8px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--flieder);
+}
+
+#statistics p {
+    margin: 0 0 8px;
+}
+
+.stat-bar {
+    width: calc(var(--anteil) * 100%);
+    height: 6px;
+    margin: 2px 0 8px;
+    background: var(--violett);
+}
+
 @media (max-width: 800px) {
     #dashboard {
         display: block;

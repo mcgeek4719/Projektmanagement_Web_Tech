@@ -200,6 +200,8 @@ function showVisibleAccidents() {
     document.querySelector("#accidentTable tbody")
         .replaceChildren(...visible.map(([id, accident]) => accident.row ??= createTableRow(id, accident.data)));
     showLoadedStatus(visible.length);
+    // Statistics
+    updateStatistics(visible.map(([, accident]) => accident.data));
 }
 
 // Updates the status message based on the number of accidents currently displayed and whether there are more accidents in the loaded area

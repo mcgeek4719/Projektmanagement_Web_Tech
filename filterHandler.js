@@ -83,7 +83,6 @@ function applyFilters() {
     try {
         // wirft bei ungültiger Eingabe, bevor Marker entfernt werden
         appliedFilters = {...buildAccidentFilters(), ...getTimestampFilters(), ...getHourFilter()};
-        document.getElementById("filterDebug").textContent = JSON.stringify(appliedFilters);
         clearAllMarkers();
         loadedArea = null;   // Neuladen erzwingen
         updateView();
