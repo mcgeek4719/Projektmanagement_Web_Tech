@@ -230,7 +230,8 @@ function addMarker(record) {
     }).addTo(markerLayer);
     loadedAccidents.set(record.id, {data, marker, row: null});
     marker.on("click", () => {
-        L.popup({maxWidth: 340, minWidth: 280, maxHeight: 320, className: "accident-popup"})
+        // The padding keeps the popup clear of the search bar, its height is set in style.css
+        L.popup({maxWidth: 320, minWidth: 320, autoPanPaddingTopLeft: [5, 75], className: "accident-popup"})
             .setLatLng([lat, lng])
             .setContent(createPopupContent(record))
             .openOn(map);
@@ -277,20 +278,54 @@ function formatRegion(data, column) {
     return name ?? `Nr. ${String(data[column]).trim()}`;
 }
 
+// Short description of the place for the popup, for example "Bischofsheim, Landkreis Groß-Gerau"
+function describePlace(data) {
+    const isKnown = name => name !== "keine Angabe" && !name.startsWith("Nr. ");
+    const municipality = formatRegion(data, "UGEMEINDE");
+    const district = formatRegion(data, "UKREIS");
+    // Cities without a district would otherwise be listed twice: "Mainz, Mainz (Stadt)"
+    if (isKnown(municipality) && [municipality, `${municipality} (Stadt)`].includes(district)) return municipality;
+    return [municipality, district].filter(isKnown).join(", ");
+}
+
+// Short description of the time for the popup, for example "Dienstag, Mai 2022, 08:00–08:59 Uhr"
+function describeTime(data) {
+    const value = (column, format) => isMissing(data[column]) ? "" : formatValue(data[column], format);
+    const month = [value("UMONAT", MONAT), value("UJAHR")].filter(Boolean).join(" ");
+    return [value("UWOCHENTAG", WOCHENTAG), month, value("USTUNDE", formatHour)].filter(Boolean).join(", ");
+}
+
 // Creates the content for the popup that appears when a marker is clicked, displaying detailed information about the accident
 function createPopupContent(record) {
     const data = record.data;
     const severity = SEVERITY[data.UKATEGORIE] || UNKNOWN;
     const root = document.createElement("div");
 
+    const header = document.createElement("div");
+    header.className = "popup-header";
     const title = document.createElement("h3");
-    title.textContent = severity.label;
-    title.style.borderLeftColor = severity.color;
-    root.append(title);
+    const dot = document.createElement("i");
+    dot.className = "severity-dot";
+    dot.style.background = severity.color;
+    title.append(dot, severity.label);
+    header.append(title);
+    [describePlace(data), describeTime(data)].filter(Boolean).forEach(text => {
+        const line = document.createElement("p");
+        line.textContent = text;
+        header.append(line);
+    });
 
+    const sections = document.createElement("div");
+    sections.className = "popup-sections";
+    root.append(header, sections);
+
+    // Looks like the filter categories because of the class filter-group
     function addSection(heading, rows) {
-        const h4 = document.createElement("h4");
-        h4.textContent = heading;
+        const section = document.createElement("details");
+        section.className = "filter-group";
+        section.open = heading === "Unfallhergang";
+        const summary = document.createElement("summary");
+        summary.textContent = heading;
         const table = document.createElement("table");
         rows.forEach(([label, value]) => {
             const row = table.insertRow();
@@ -300,7 +335,8 @@ function createPopupContent(record) {
             row.append(th);
             row.insertCell().textContent = value;
         });
-        root.append(h4, table);
+        section.append(summary, table);
+        sections.append(section);
     }
 
     const shown = new Set();
@@ -438,10 +474,10 @@ function addSearchBar() {
 
         input.addEventListener("input", () => {
             clearResults();
-            if (input.value === "") clearPlaceMarker(); // also after a click on the x in the input
+            if (input.value === "") clearPlaceMarker();
         });
         form.addEventListener("submit", async event => {
-            event.preventDefault(); // the page should not reload
+            event.preventDefault(); 
             const query = input.value.trim();
             if (!query) return;
             clearResults();
@@ -450,7 +486,7 @@ function addSearchBar() {
             try {
                 const places = await searchPlaces(query);
                 if (input.value.trim() !== query) {
-                    clearResults(); // the input was changed in the meantime
+                    clearResults();
                 } else if (places.length === 0) {
                     message.textContent = "Ort nicht gefunden";
                 } else if (places.length === 1 && places[0].name.toLowerCase() === query.toLowerCase()) {
@@ -469,7 +505,7 @@ function addSearchBar() {
                     }));
                 }
             } catch (error) {
-                console.error(error); // shows the actual cause in the browser console
+                console.error(error); 
                 message.textContent = "Ortssuche ist gerade nicht erreichbar";
             } finally {
                 // Photon is a free service, so we avoid sending many requests in a row
@@ -485,7 +521,7 @@ function addSearchBar() {
 async function searchPlaces(query) {
     const params = new URLSearchParams({
         q: query, lang: "de", limit: 20,
-        bbox: "5.8,47.2,15.1,55.1" // rough area of Germany, neighbouring countries are removed below
+        bbox: "5.8,47.2,15.1,55.1"
     });
     ["city", "district", "locality", "county", "state", "street"].forEach(layer => params.append("layer", layer));
     const response = await fetch(`https://photon.komoot.io/api/?${params}`);
@@ -499,7 +535,6 @@ async function searchPlaces(query) {
         const label = [...new Set([name, city, county, state].filter(Boolean))].join(", ");
         if (places.has(label)) return;
         const [lng, lat] = geometry.coordinates;
-        // extent contains two opposite corners as lng, lat, lng, lat
         const bounds = extent ? L.latLngBounds([extent[1], extent[0]], [extent[3], extent[2]]) : null;
         places.set(label, {name, label, lat, lng, bounds});
     });
@@ -516,7 +551,6 @@ function showPlace({name, lat, lng, bounds}) {
     clearPlaceMarker();
     const sign = document.createElement("span");
     sign.textContent = name;
-    // Not interactive, so that accidents below the sign can still be clicked
     placeMarker = L.marker([lat, lng], {
         icon: L.divIcon({className: "place-marker", html: sign, iconSize: [0, 0]}),
         interactive: false,

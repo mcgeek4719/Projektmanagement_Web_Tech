@@ -87,7 +87,7 @@ Changing the displayed fields
 
  `POPUP_SECTIONS` defines the groups, columns and labels of the popup and the table. Each field has the form `["COLUMN", "Label", format]`. `format` is optional and is either a lookup table such as `LICHT` or a function such as `formatHour`. The table uses the same fields, except for those listed in `COORDINATE_COLUMNS`.
 
-### District view
+District view
 
  Below zoom level 11, `districtLayer.js` shows one circle per district (Landkreis or kreisfreie Stadt). No district borders are needed: the circle is placed at the average position of all accidents of the district. Its area is proportional to the average number of accidents per year. Hovering shows the details, a click zooms in to the single accidents. The table below the map lists the visible districts. All filters of the side panel are applied.
 

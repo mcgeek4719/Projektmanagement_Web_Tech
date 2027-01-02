@@ -19,7 +19,6 @@
 
         <!-- Statistiken -->
         <script src="statisticHandler.js" defer></script>
-        <script src="statisticsPanel.js" defer></script>
 
         <!-- Script -->
         <script type="text/javascript">
@@ -35,149 +34,9 @@
 
     <body>
         <div id="dashboard">
-            <aside id="filterPanel" aria-label="Filter">
-                <div class="filter-header">
-                    <h2>Filter</h2>
-                    <button type="button" id="filterResetButton">Filter zurücksetzen</button>
-                </div>
-
-                <div class="filter-groups">
-                    <details class="filter-group" id="federalStates">
-                        <summary>Bundesländer<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label><input type="checkbox" value="1"><span>Schleswig-Holstein</span></label>
-                            <label><input type="checkbox" value="2"><span>Hamburg</span></label>
-                            <label><input type="checkbox" value="3"><span>Niedersachsen</span></label>
-                            <label><input type="checkbox" value="4"><span>Bremen</span></label>
-                            <label><input type="checkbox" value="5"><span>Nordrhein-Westfalen</span></label>
-                            <label><input type="checkbox" value="6"><span>Hessen</span></label>
-                            <label><input type="checkbox" value="7"><span>Rheinland-Pfalz</span></label>
-                            <label><input type="checkbox" value="8"><span>Baden-Württemberg</span></label>
-                            <label><input type="checkbox" value="9"><span>Bayern</span></label>
-                            <label><input type="checkbox" value="10"><span>Saarland</span></label>
-                            <label><input type="checkbox" value="11"><span>Berlin</span></label>
-                            <label><input type="checkbox" value="12"><span>Brandenburg</span></label>
-                            <label><input type="checkbox" value="13"><span>Mecklenburg-Vorpommern</span></label>
-                            <label><input type="checkbox" value="14"><span>Sachsen</span></label>
-                            <label><input type="checkbox" value="15"><span>Sachsen-Anhalt</span></label>
-                            <label><input type="checkbox" value="16"><span>Thüringen</span></label>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="vehicleTypes">
-                        <summary>Fahrzeugarten<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label><input type="checkbox" value="ISTFUSS"><span>Fußgänger</span></label>
-                            <label><input type="checkbox" value="ISTRAD"><span>Fahrrad</span></label>
-                            <label><input type="checkbox" value="ISTPKW"><span>Personenkraftwagen</span></label>
-                            <label><input type="checkbox" value="ISTKRAD"><span>Kraftrad</span></label>
-                            <label><input type="checkbox" value="ISTGKFZ"><span>Güterkraftfahrzeug</span></label>
-                            <label><input type="checkbox" value="ISTSONSTIGE"><span>Sonstiges</span></label>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="timestampFilter">
-                        <summary>Datum<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label class="filter-date">
-                                Von
-                                <input type="date" id="startDate">
-                            </label>
-                            <label class="filter-date">
-                                Bis
-                                <input type="date" id="endDate">
-                            </label>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="weekdayFilter">
-                        <summary>Wochentage<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label><input type="checkbox" value="2"><span>Montag</span></label>
-                            <label><input type="checkbox" value="3"><span>Dienstag</span></label>
-                            <label><input type="checkbox" value="4"><span>Mittwoch</span></label>
-                            <label><input type="checkbox" value="5"><span>Donnerstag</span></label>
-                            <label><input type="checkbox" value="6"><span>Freitag</span></label>
-                            <label><input type="checkbox" value="7"><span>Samstag</span></label>
-                            <label><input type="checkbox" value="1"><span>Sonntag</span></label>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="hourFilter">
-                        <summary>Uhrzeit<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label class="filter-date">
-                                Uhrzeit von
-                                <input type="number" id="hourFrom" min="0" max="23">
-                            </label>
-                            <label class="filter-date">
-                                bis
-                                <input type="number" id="hourTo" min="1" max="24">
-                            </label>
-                            <button type="button" id="currentTime">Aktuelle Zeit</button>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="lightFilter">
-                        <summary>Lichtverhältnisse<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label><input type="checkbox" value="0"><span>Tageslicht</span></label>
-                            <label><input type="checkbox" value="1"><span>Dämmerung</span></label>
-                            <label><input type="checkbox" value="2"><span>Dunkelheit</span></label>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="accidentSeverityFilter">
-                        <summary>Unfallkategorie<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label><input type="checkbox" value="1"><span><i class="severity-dot" style="background:#7b0000"></i>Unfall mit Getöteten</span></label>
-                            <label><input type="checkbox" value="2"><span><i class="severity-dot" style="background:#e8590c"></i>Unfall mit Schwerverletzten</span></label>
-                            <label><input type="checkbox" value="3"><span><i class="severity-dot" style="background:#ffd43b"></i>Unfall mit Leichtverletzten</span></label>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="accidentKindFilter">
-                        <summary>Unfallarten<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label><input type="checkbox" value="1"><span>Zusammenstoß mit anfahrendem/anhaltendem/ruhendem Fahrzeug</span></label>
-                            <label><input type="checkbox" value="2"><span>Zusammenstoß mit vorausfahrendem / wartendem Fahrzeug</span></label>
-                            <label><input type="checkbox" value="3"><span>Zusammenstoß mit seitlich in gleicher Richtung fahrendem Fahrzeug</span></label>
-                            <label><input type="checkbox" value="4"><span>Zusammenstoß mit entgegenkommendem Fahrzeug</span></label>
-                            <label><input type="checkbox" value="5"><span>Zusammenstoß mit einbiegendem / kreuzendem Fahrzeug</span></label>
-                            <label><input type="checkbox" value="6"><span>Zusammenstoß zwischen Fahrzeug und Fußgänger</span></label>
-                            <label><input type="checkbox" value="7"><span>Aufprall auf Fahrbahnhindernis</span></label>
-                            <label><input type="checkbox" value="8"><span>Abkommen von Fahrbahn nach rechts</span></label>
-                            <label><input type="checkbox" value="9"><span>Abkommen von Fahrbahn nach links</span></label>
-                            <label><input type="checkbox" value="0"><span>Unfall anderer Art</span></label>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="accidentTypeFilter">
-                        <summary>Unfalltypen<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label><input type="checkbox" value="1"><span>Fahrunfall</span></label>
-                            <label><input type="checkbox" value="2"><span>Abbiegeunfall</span></label>
-                            <label><input type="checkbox" value="3"><span>Kreuzungsunfall</span></label>
-                            <label><input type="checkbox" value="4"><span>Überschreiten-Unfall</span></label>
-                            <label><input type="checkbox" value="5"><span>Unfall durch ruhenden Verkehr</span></label>
-                            <label><input type="checkbox" value="6"><span>Unfall durch Längsverkehr</span></label>
-                            <label><input type="checkbox" value="7"><span>Sonstige Unfälle</span></label>
-                        </div>
-                    </details>
-
-                    <details class="filter-group" id="roadConditionFilter">
-                        <summary>Straßenzustand<span class="filter-count" hidden></span></summary>
-                        <div class="filter-options">
-                            <label><input type="checkbox" value="0"><span>Trocken</span></label>
-                            <label><input type="checkbox" value="1"><span>Nass/Feucht/Schlüpfrig</span></label>
-                            <label><input type="checkbox" value="2"><span>Winterglatt</span></label>
-                        </div>
-                    </details>
-                </div>
-
-                <div class="filter-footer">
-                    <button type="button" id="filterButton">Filter anwenden</button>
-                </div>
+            <aside id="statisticsPanel" aria-labelledby="statisticsHeading">
+                <h2 id="statisticsHeading">Statistiken</h2>
+                <div id="statistics"></div>
             </aside>
 
             <main>
@@ -187,9 +46,151 @@
                 <div id="mapStatus" role="status"></div>
             </main>
 
-            <aside id="statisticsPanel" aria-label="Statistiken">
-                <button type="button" id="statisticsToggle" aria-expanded="false" aria-controls="statistics">Statistiken</button>
-                <div id="statistics"></div>
+            <aside id="filterPanel" aria-label="Filter">
+                <button type="button" id="filterToggle" aria-expanded="false" aria-controls="filterContent">
+                    Filter<span class="filter-count" id="filterTotal" hidden></span>
+                </button>
+                <div id="filterContent">
+                    <button type="button" id="filterResetButton">Zurücksetzen</button>
+
+                    <div class="filter-groups">
+                        <details class="filter-group" id="federalStates">
+                            <summary>Bundesländer<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label><input type="checkbox" value="1"><span>Schleswig-Holstein</span></label>
+                                <label><input type="checkbox" value="2"><span>Hamburg</span></label>
+                                <label><input type="checkbox" value="3"><span>Niedersachsen</span></label>
+                                <label><input type="checkbox" value="4"><span>Bremen</span></label>
+                                <label><input type="checkbox" value="5"><span>Nordrhein-Westfalen</span></label>
+                                <label><input type="checkbox" value="6"><span>Hessen</span></label>
+                                <label><input type="checkbox" value="7"><span>Rheinland-Pfalz</span></label>
+                                <label><input type="checkbox" value="8"><span>Baden-Württemberg</span></label>
+                                <label><input type="checkbox" value="9"><span>Bayern</span></label>
+                                <label><input type="checkbox" value="10"><span>Saarland</span></label>
+                                <label><input type="checkbox" value="11"><span>Berlin</span></label>
+                                <label><input type="checkbox" value="12"><span>Brandenburg</span></label>
+                                <label><input type="checkbox" value="13"><span>Mecklenburg-Vorpommern</span></label>
+                                <label><input type="checkbox" value="14"><span>Sachsen</span></label>
+                                <label><input type="checkbox" value="15"><span>Sachsen-Anhalt</span></label>
+                                <label><input type="checkbox" value="16"><span>Thüringen</span></label>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="vehicleTypes">
+                            <summary>Fahrzeugarten<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label><input type="checkbox" value="ISTFUSS"><span>Fußgänger</span></label>
+                                <label><input type="checkbox" value="ISTRAD"><span>Fahrrad</span></label>
+                                <label><input type="checkbox" value="ISTPKW"><span>Personenkraftwagen</span></label>
+                                <label><input type="checkbox" value="ISTKRAD"><span>Kraftrad</span></label>
+                                <label><input type="checkbox" value="ISTGKFZ"><span>Güterkraftfahrzeug</span></label>
+                                <label><input type="checkbox" value="ISTSONSTIGE"><span>Sonstiges</span></label>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="timestampFilter">
+                            <summary>Datum<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label class="filter-date">
+                                    Von
+                                    <input type="date" id="startDate">
+                                </label>
+                                <label class="filter-date">
+                                    Bis
+                                    <input type="date" id="endDate">
+                                </label>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="weekdayFilter">
+                            <summary>Wochentage<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label><input type="checkbox" value="2"><span>Montag</span></label>
+                                <label><input type="checkbox" value="3"><span>Dienstag</span></label>
+                                <label><input type="checkbox" value="4"><span>Mittwoch</span></label>
+                                <label><input type="checkbox" value="5"><span>Donnerstag</span></label>
+                                <label><input type="checkbox" value="6"><span>Freitag</span></label>
+                                <label><input type="checkbox" value="7"><span>Samstag</span></label>
+                                <label><input type="checkbox" value="1"><span>Sonntag</span></label>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="hourFilter">
+                            <summary>Uhrzeit<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label class="filter-date">
+                                    Uhrzeit von
+                                    <input type="number" id="hourFrom" min="0" max="23">
+                                </label>
+                                <label class="filter-date">
+                                    bis
+                                    <input type="number" id="hourTo" min="1" max="24">
+                                </label>
+                                <button type="button" id="currentTime">Aktuelle Zeit</button>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="lightFilter">
+                            <summary>Lichtverhältnisse<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label><input type="checkbox" value="0"><span>Tageslicht</span></label>
+                                <label><input type="checkbox" value="1"><span>Dämmerung</span></label>
+                                <label><input type="checkbox" value="2"><span>Dunkelheit</span></label>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="accidentSeverityFilter">
+                            <summary>Unfallkategorie<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label><input type="checkbox" value="1"><span><i class="severity-dot" style="background:#7b0000"></i>Unfall mit Getöteten</span></label>
+                                <label><input type="checkbox" value="2"><span><i class="severity-dot" style="background:#e8590c"></i>Unfall mit Schwerverletzten</span></label>
+                                <label><input type="checkbox" value="3"><span><i class="severity-dot" style="background:#ffd43b"></i>Unfall mit Leichtverletzten</span></label>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="accidentKindFilter">
+                            <summary>Unfallarten<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label><input type="checkbox" value="1"><span>Zusammenstoß mit anfahrendem/anhaltendem/ruhendem Fahrzeug</span></label>
+                                <label><input type="checkbox" value="2"><span>Zusammenstoß mit vorausfahrendem / wartendem Fahrzeug</span></label>
+                                <label><input type="checkbox" value="3"><span>Zusammenstoß mit seitlich in gleicher Richtung fahrendem Fahrzeug</span></label>
+                                <label><input type="checkbox" value="4"><span>Zusammenstoß mit entgegenkommendem Fahrzeug</span></label>
+                                <label><input type="checkbox" value="5"><span>Zusammenstoß mit einbiegendem / kreuzendem Fahrzeug</span></label>
+                                <label><input type="checkbox" value="6"><span>Zusammenstoß zwischen Fahrzeug und Fußgänger</span></label>
+                                <label><input type="checkbox" value="7"><span>Aufprall auf Fahrbahnhindernis</span></label>
+                                <label><input type="checkbox" value="8"><span>Abkommen von Fahrbahn nach rechts</span></label>
+                                <label><input type="checkbox" value="9"><span>Abkommen von Fahrbahn nach links</span></label>
+                                <label><input type="checkbox" value="0"><span>Unfall anderer Art</span></label>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="accidentTypeFilter">
+                            <summary>Unfalltypen<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label><input type="checkbox" value="1"><span>Fahrunfall</span></label>
+                                <label><input type="checkbox" value="2"><span>Abbiegeunfall</span></label>
+                                <label><input type="checkbox" value="3"><span>Kreuzungsunfall</span></label>
+                                <label><input type="checkbox" value="4"><span>Überschreiten-Unfall</span></label>
+                                <label><input type="checkbox" value="5"><span>Unfall durch ruhenden Verkehr</span></label>
+                                <label><input type="checkbox" value="6"><span>Unfall durch Längsverkehr</span></label>
+                                <label><input type="checkbox" value="7"><span>Sonstige Unfälle</span></label>
+                            </div>
+                        </details>
+
+                        <details class="filter-group" id="roadConditionFilter">
+                            <summary>Straßenzustand<span class="filter-count" hidden></span></summary>
+                            <div class="filter-options">
+                                <label><input type="checkbox" value="0"><span>Trocken</span></label>
+                                <label><input type="checkbox" value="1"><span>Nass/Feucht/Schlüpfrig</span></label>
+                                <label><input type="checkbox" value="2"><span>Winterglatt</span></label>
+                            </div>
+                        </details>
+                    </div>
+
+                    <div class="filter-footer">
+                        <button type="button" id="filterButton">Filter anwenden</button>
+                    </div>
+                </div>
             </aside>
         </div>
 

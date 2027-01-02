@@ -16,14 +16,19 @@ function countBy(records, field) {
     return counts;
 }
 
-// Baut eine Überschrift mit Balken aus [Name, Anzahl]-Paaren
-function barSection(title, rows) {
+// Baut die Balken aus [Name, Anzahl]-Paaren, der längste Balken füllt die ganze Breite
+function barRows(rows) {
     const max = Math.max(1, ...rows.map(([, count]) => count));
-    const bars = rows.map(([label, count]) => `
-        <div>${label}: ${count}</div>
-        <div class="stat-bar" style="--anteil: ${count / max}"></div>`
-    ).join("");
-    return `<h3>${title}</h3>${bars}`;
+    return rows.map(([label, count]) => `
+        <div class="stat-row">
+            <span>${label}</span><span>${formatNumber(count)}</span>
+            <div class="stat-bar" style="--anteil: ${count / max}"></div>
+        </div>`
+    ).join("") || "<p>Keine Unfälle im Ausschnitt</p>";
+}
+
+function formatNumber(value) {
+    return value.toLocaleString("de-DE");
 }
 
 // Alle Einträge mit der höchsten Anzahl (bei Gleichstand mehrere)
@@ -49,13 +54,83 @@ function averageTime(records) {
         x += Math.cos(angle);
         y += Math.sin(angle);
     }
-    // keine Daten oder gleichmäßig verteilt: kein sinnvoller Mittelwert
     if (Math.hypot(x, y) < 1e-6) return "–";
     const minutes = (Math.round(Math.atan2(y, x) / (2 * Math.PI) * 1440) + 1440) % 1440;
     return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} Uhr`;
 }
 
+// Ausklappbarer Bereich, sieht durch .filter-group genauso aus wie die Filterkategorien
+function statSection(id, title, open = false) {
+    return `
+        <details class="filter-group" ${open ? "open" : ""}>
+            <summary>${title}</summary>
+            <div class="stat-content" id="${id}"></div>
+        </details>`;
+}
+
+// Das Gerüst entsteht nur einmal. Danach ändern sich nur die Inhalte, damit
+// aufgeklappte Bereiche beim Bewegen der Karte offen bleiben.
+function createStatistics() {
+    document.getElementById("statistics").innerHTML = `
+        <div class="stat-summary" id="statSummary"></div>
+        ${statSection("statHours", "Uhrzeit", true)}
+        ${statSection("statSeverity", "Unfallkategorie")}
+        ${statSection("statVehicles", "Beteiligte")}
+        ${statSection("statWeekdays", "Wochentag")}`;
+
+    const hours = document.getElementById("statHours");
+    hours.innerHTML = `
+        <p class="hour-info"></p>
+        <div class="hour-chart" role="img"></div>
+        <div class="hour-axis" aria-hidden="true">
+            <span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span>
+        </div>`;
+    const chart = hours.querySelector(".hour-chart");
+    const info = hours.querySelector(".hour-info");
+    chart.addEventListener("pointerover", event => {
+        const column = event.target.closest(".hour-column");
+        if (column) info.textContent = column.dataset.info;
+    });
+    chart.addEventListener("pointerleave", () => info.textContent = chart.dataset.info);
+}
+
+// Säulendiagramm mit einer Säule pro Stunde
+function updateHourChart(counts) {
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    const max = Math.max(...counts);
+    const top = axisMaximum(max);
+    const range = hour => `${hour}–${hour + 1} Uhr`;
+
+    const chart = document.querySelector("#statHours .hour-chart");
+    chart.innerHTML = `
+        <span class="hour-line" style="--hoehe: 1">${formatNumber(top)}</span>
+        <span class="hour-line" style="--hoehe: 0.5">${formatNumber(top / 2)}</span>`
+        + counts.map((count, hour) => {
+            const share = total ? (count / total * 100).toFixed(1).replace(".", ",") : 0;
+            const info = `${range(hour)}: ${formatNumber(count)} ${count === 1 ? "Unfall" : "Unfälle"} (${share} %)`;
+            return `<div class="hour-column${max > 0 && count === max ? " peak" : ""}" data-info="${info}">
+                <div style="--hoehe: ${count / top}"></div></div>`;
+        }).join("");
+
+    const peaks = mostFrequent(counts.map((count, hour) => [range(hour), count]));
+    chart.dataset.info = max > 0
+        ? `Am häufigsten: ${peaks} (${formatNumber(max)})`
+        : "Keine Unfälle im Ausschnitt";
+    chart.setAttribute("aria-label", `Unfälle nach Uhrzeit. ${chart.dataset.info}`);
+    document.querySelector("#statHours .hour-info").textContent = chart.dataset.info;
+}
+
+// Nächster runder Wert für die Achse, dessen Hälfte auch eine ganze Zahl ist: 87 -> 100, 130 -> 160
+function axisMaximum(value) {
+    if (value <= 2) return 2;
+    const power = 10 ** Math.floor(Math.log10(value));
+    return [1, 1.6, 2, 3, 4, 5, 6, 8, 10].map(step => step * power)
+        .find(candidate => candidate >= value && candidate % 2 === 0);
+}
+
 function updateStatistics(records) {
+    if (!document.getElementById("statSummary")) createStatistics();
+
     const severity = countBy(records, "UKATEGORIE");
     const weekdays = countBy(records, "UWOCHENTAG");
     const hours = countBy(records, "USTUNDE");
@@ -63,19 +138,20 @@ function updateStatistics(records) {
     const vehicleRows = Object.entries(VEHICLE_LABELS).map(([field, label]) =>
         [label, records.filter(record => Number(record[field]) === 1).length]);
     const weekdayRows = WEEKDAYS.map(([code, label]) => [label, weekdays[code] ?? 0]);
+    const severityRows = Object.entries(SEVERITY_LABELS).map(([code, label]) =>
+        [`<i class="severity-dot" style="background:${SEVERITY[code].color}"></i>${label}`, severity[code] ?? 0]);
 
-    document.getElementById("statistics").innerHTML = `
-        <p>${records.length} Unfälle im Kartenausschnitt</p>
-        <p>Durchschnittliche Schwere: ${averageSeverity(records)} (1 = tödlich, 3 = leicht)</p>
-        <p>Häufigste Beteiligte: ${mostFrequent(vehicleRows)}</p>
-        <p>Häufigster Wochentag: ${mostFrequent(weekdayRows)}</p>
-        <p>Durchschnittliche Uhrzeit: ${averageTime(records)}</p>
-        ${barSection("Unfallkategorie",
-            Object.entries(SEVERITY_LABELS).map(([code, label]) => [label, severity[code] ?? 0]))}
-        ${barSection("Beteiligte", vehicleRows.filter(([, count]) => count > 0))}
-        ${barSection("Wochentag", weekdayRows)}
-        ${barSection("Uhrzeit",
-            Array.from({ length: 24 }, (_, hour) => [`${hour} Uhr`, hours[hour] ?? 0])
-                .filter(([, count]) => count > 0))}
-    `;
+    document.getElementById("statSummary").innerHTML = `
+        <p><strong>${formatNumber(records.length)}</strong> ${records.length === 1 ? "Unfall" : "Unfälle"} im Kartenausschnitt</p>
+        <dl>
+            <dt>Durchschnittliche Schwere<small>1 = tödlich, 3 = leicht</small></dt><dd>${averageSeverity(records)}</dd>
+            <dt>Durchschnittliche Uhrzeit</dt><dd>${averageTime(records)}</dd>
+            <dt>Häufigste Beteiligte</dt><dd>${mostFrequent(vehicleRows)}</dd>
+            <dt>Häufigster Wochentag</dt><dd>${mostFrequent(weekdayRows)}</dd>
+        </dl>`;
+
+    updateHourChart(Array.from({ length: 24 }, (_, hour) => hours[hour] ?? 0));
+    document.getElementById("statSeverity").innerHTML = barRows(severityRows);
+    document.getElementById("statVehicles").innerHTML = barRows(vehicleRows.filter(([, count]) => count > 0));
+    document.getElementById("statWeekdays").innerHTML = barRows(weekdayRows);
 }
