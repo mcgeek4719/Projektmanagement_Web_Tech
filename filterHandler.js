@@ -103,11 +103,43 @@ function formatDateTime(timestamp) {
         String(date.getMinutes()).padStart(2, "0");
 }
 
+
+function getTimestampFilters() {
+    const [start, end] = timeStamps;
+    const filters = {};
+    if (!start.value && !end.value) return filters;
+
+    const from = start.value ? new Date(start.value) : null;
+    const to   = end.value   ? new Date(end.value)   : null;
+
+    if (from && to && from > to) {
+        throw new Error("Zeitraum: 'Von' muss vor 'Bis' liegen");
+    }
+
+    // Year range (from the picked dates)
+    if (from) filters.UJAHR = { ...(filters.UJAHR ?? {}), min: from.getFullYear() };
+    if (to)   filters.UJAHR = { ...(filters.UJAHR ?? {}), max: to.getFullYear() };
+
+    // Month range — only meaningful if the whole range is within one year
+    if (from && to && from.getFullYear() === to.getFullYear()) {
+        filters.UMONAT = { min: from.getMonth() + 1, max: to.getMonth() + 1 };
+    }
+
+    // Hour range — only meaningful if the whole range is within one day
+    const sameDay = from && to &&
+        from.toDateString() === to.toDateString();
+    if (sameDay) {
+        filters.USTUNDE = { min: from.getHours(), max: to.getHours() };
+    }
+
+    return filters;
+}
+
 // Debug Function
 function getFilterResult(){
     let filterPackage = [
         ...checkedFederalStates,
-        ...checkedVehicleTypes,
+        ...[...checkedVehicleTypes.keys()].filter(key => checkedVehicleTypes.get(key)),
         ...selectedTimeStamps,
         ...checkedLightConditions,
         ...checkedAccidentSeverities,
@@ -154,8 +186,8 @@ filterResetButton.addEventListener("click", () => {
     checkedAccidentTypes.length = 0;
     checkedRoadConditions.length = 0;
 
-    // Update debug output
-    getFilterResult();
+    // Update debug output and reload the map without filters
+    applyFilters();
 });
 
 
@@ -165,10 +197,10 @@ fillTimestampElements(timeStamps, selectedTimeStamps);
 currentTimeButton.addEventListener("click", () => {
     const now = Date.now();
 
-    selectedTimeStamps = [
+    selectedTimeStamps.splice(0, selectedTimeStamps.length,
         formatDateTime(now - 60 * 60 * 1000),
         formatDateTime(now)
-    ];
+    );
 
     timeStamps[0].value = selectedTimeStamps[0];
     timeStamps[1].value = selectedTimeStamps[1];
@@ -180,4 +212,18 @@ fillCheckboxElements(accidentKindCheckboxes, checkedAccidentKinds);
 fillCheckboxElements(accidentTypeCheckboxes, checkedAccidentTypes);
 fillCheckboxElements(roadConditionCheckboxes, checkedRoadConditions);
 
-filterButton.addEventListener("click", getFilterResult);
+filterButton.addEventListener("click", applyFilters);
+
+function applyFilters() {
+    try {
+        // throws on invalid input, before any markers are dropped
+        const filters = {...buildAccidentFilters(), ...getTimestampFilters()};
+        appliedFilters = filters;
+        getFilterResult();                 // still updates debug output
+        clearAllMarkers();                 // drop old markers
+        loadedArea = null;                 // force a fresh load
+        updateView();                      // triggers loadAccidents with new filters
+    } catch (error) {
+        alert("Filterfehler: " + error.message);
+    }
+}

@@ -7,10 +7,10 @@ let requestID = null;
 let debounceTimeout = null;
 const loadedAccidents = new Map(); 
 let loadedArea = null; 
-let focusedAccident = null; 
-let keepTable = false; 
+let focusedAccident = null;   
 let placeMarker = null;
-
+let keepTable = false;    
+let appliedFilters = {}; // wird erst durch "Filter anwenden" oder Zurücksetzen geändert
 const PAGE_SIZE = 1000; 
 const MAX_MARKERS = 4000; 
 const PRELOAD_MARGIN = 0.5;
@@ -162,16 +162,16 @@ async function loadAccidents() {
     const current = ++requestID;
     const zoom = map.getZoom();
     const bounds = map.getBounds().pad(PRELOAD_MARGIN);
-    const filters = {
-        XGCSWGS84: {min: bounds.getWest(), max: bounds.getEast()},
-        YGCSWGS84: {min: bounds.getSouth(), max: bounds.getNorth()}
-    };
-
     const ids = new Set();
     let after = 0;
     setStatus("Lade Unfälle …");
     // Fetches accident data in pages until all relevant accidents are loaded or the maximum number of markers is reached
     try {
+        const filters = {
+            XGCSWGS84: {min: bounds.getWest(), max: bounds.getEast()},
+            YGCSWGS84: {min: bounds.getSouth(), max: bounds.getNorth()},
+            ...appliedFilters,
+        };
         do {
             const page = await getAccidents({limit: PAGE_SIZE, after, filters});
             // If the request ID has changed, it means a new request has been made, so we stop processing this one
